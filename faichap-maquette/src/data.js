@@ -1,0 +1,80 @@
+/* DONNÉES D'EXEMPLE — fictives, uniquement pour prévisualiser le fonctionnement */
+const CFG={
+  tel:'01 92 92 92 02',wa:'2290192929202',base:500,extraPickup:200,courierShare:0.7,payFeePct:1,service:0,
+  cguVersion:'v1.0 — 29/11/2026',site:'https://faichap.example',
+};
+const DATA={
+  zones:[
+    {id:1,name:'Ourbouga',sup:0},{id:2,name:'Bérécingou',sup:100},{id:3,name:'Kantaborifa',sup:100},{id:4,name:'Winkè',sup:200},
+  ],
+  restos:[
+    {id:1,slug:'jojo',name:'Jojo Grill',cat:'Chawarma & grillades',type:'resto',quartier:'Ourbouga',hours:'10:00 – 22:00',open:true,prep:20,status:'actif',tel:'01 61 00 00 01',intro:'Grillades au feu de bois et chawarmas généreux, préparés à la commande.'},
+    {id:2,slug:'ib',name:'IB Restaurant',cat:'Cuisine béninoise',quartier:'Bérécingou',type:'resto',hours:'09:00 – 21:30',open:true,prep:25,status:'actif',tel:'01 61 00 00 02',intro:'Les grands classiques de la cuisine béninoise, cuisinés maison.'},
+    {id:3,slug:'nadine',name:'Chez Tata Nadine',cat:'Plats locaux',type:'resto',quartier:'Kantaborifa',hours:'08:00 – 20:00',open:true,prep:20,status:'actif',tel:'01 61 00 00 03',intro:'Akassa, haricot, pâtes et sauces comme à la maison.'},
+    {id:4,slug:'ola',name:'Ola Food',cat:'Fast-food & chawarma',type:'resto',quartier:'Winkè',hours:'11:00 – 23:00',open:true,prep:15,status:'actif',tel:'01 61 00 00 04',intro:'Burgers, sandwichs et chawarmas pour tous les appétits.'},
+    {id:5,slug:'bissap',name:'Fraîcheur Bissap',cat:'Jus & boissons',type:'resto',quartier:'Ourbouga',hours:'08:00 – 20:00',open:true,prep:5,status:'actif',tel:'01 61 00 00 05',intro:'Jus naturels pressés chaque matin.'},
+    {id:6,slug:'superette',name:'Supérette du Carrefour',cat:'Commerce — courses',type:'commerce',quartier:'Kantaborifa',hours:'07:30 – 21:00',open:true,prep:10,status:'actif',tel:'01 61 00 00 06',intro:'Produits d\'épicerie et de première nécessité.'},
+    {id:7,slug:'douceurs',name:'Douceurs de Natiti',cat:'Pâtisserie & desserts',type:'resto',quartier:'Winkè',hours:'09:00 – 19:00',open:false,prep:15,status:'actif',tel:'01 61 00 00 07',intro:'Beignets, gâteaux et desserts frais.'},
+    {id:8,slug:'pont',name:'Grillades du Pont',cat:'Grillades',type:'resto',quartier:'Bérécingou',hours:'17:00 – 23:00',open:true,prep:25,status:'validation',tel:'01 61 00 00 08',intro:'Demande d\'adhésion en cours d\'examen.'},
+  ],
+  // st: dispo | indispo | masque
+  products:[
+    {id:1,r:1,name:'Chawarma poulet',cat:'Chawarma',usual:1500,partner:1400,pub:1500,st:'dispo',img:'chawarma-poulet',desc:'Poulet mariné, crudités, sauce maison.'},
+    {id:2,r:1,name:'Chawarma viande',cat:'Chawarma',usual:1800,partner:1650,pub:1800,st:'dispo',img:'chawarma-viande',desc:'Viande de bœuf grillée, oignons, sauce piquante.'},
+    {id:3,r:1,name:'Brochettes de poulet (x5)',cat:'Grillades',usual:2000,partner:1800,pub:2000,st:'dispo',img:'brochettes-poulet',desc:'Cinq brochettes grillées au feu de bois.'},
+    {id:4,r:1,name:'Poulet braisé & frites',cat:'Grillades',usual:3500,partner:3200,pub:3500,st:'indispo',img:'poulet-braise-frites',desc:'Demi-poulet braisé, frites, piment.'},
+    {id:5,r:2,name:'Riz au gras & poulet',cat:'Plats',usual:1500,partner:1350,pub:1500,st:'dispo',img:'riz-au-gras',desc:'Riz parfumé, poulet frit, salade.'},
+    {id:6,r:2,name:'Igname pilée, sauce arachide',cat:'Plats',usual:1200,partner:1100,pub:1200,st:'dispo',img:'igname-pilee',desc:'Igname pilée onctueuse, sauce arachide.'},
+    {id:7,r:2,name:'Pâte rouge & poisson',cat:'Plats',usual:1500,partner:1350,pub:1500,st:'dispo',img:'pate-rouge-poisson',desc:'Pâte rouge, poisson frit, piment.'},
+    {id:8,r:2,name:'Ragoût d\'igname',cat:'Plats',usual:1300,partner:1180,pub:1300,st:'masque',img:'ragout-igname',desc:'Igname mijotée en sauce tomate.'},
+    {id:9,r:3,name:'Akassa & sauce',cat:'Plats',usual:800,partner:700,pub:800,st:'dispo',img:'akassa',desc:'Akassa frais, sauce tomate ou gombo.'},
+    {id:10,r:3,name:'Haricot & gari',cat:'Plats',usual:700,partner:620,pub:700,st:'dispo',img:'haricot-gari',desc:'Haricot cuit à l\'huile rouge, gari.'},
+    {id:11,r:3,name:'Pâte noire, sauce gombo',cat:'Plats',usual:1000,partner:900,pub:1000,st:'dispo',img:'pate-noire-gombo',desc:'Pâte noire et sauce gombo.'},
+    {id:12,r:3,name:'Attiéké & poisson',cat:'Plats',usual:1800,partner:1600,pub:1800,st:'dispo',img:'attieke-poisson',desc:'Attiéké, poisson braisé, oignons.'},
+    {id:13,r:4,name:'Burger maison',cat:'Burgers',usual:2000,partner:1800,pub:2000,st:'dispo',img:'burger-maison',desc:'Steak, fromage, crudités, sauce secrète.'},
+    {id:14,r:4,name:'Chawarma mixte',cat:'Chawarma',usual:2000,partner:1800,pub:2000,st:'dispo',img:'chawarma-mixte',desc:'Poulet et viande, double sauce.'},
+    {id:15,r:4,name:'Sandwich poulet',cat:'Sandwichs',usual:1200,partner:1080,pub:1200,st:'dispo',img:'sandwich-poulet',desc:'Pain frais, poulet pané, salade.'},
+    {id:16,r:4,name:'Frites',cat:'Accompagnements',usual:800,partner:700,pub:800,st:'dispo',img:'frites',desc:'Portion de frites croustillantes.'},
+    {id:17,r:5,name:'Jus de bissap (50 cl)',cat:'Jus',usual:500,partner:420,pub:500,st:'dispo',img:'jus-bissap',desc:'Hibiscus, menthe, sucre de canne.'},
+    {id:18,r:5,name:'Jus de gingembre (50 cl)',cat:'Jus',usual:500,partner:420,pub:500,st:'dispo',img:'jus-gingembre',desc:'Gingembre frais, citron.'},
+    {id:19,r:5,name:'Jus d\'ananas (50 cl)',cat:'Jus',usual:600,partner:500,pub:600,st:'dispo',img:'jus-ananas',desc:'Ananas pressé, sans conservateur.'},
+    {id:20,r:5,name:'Jus de baobab (50 cl)',cat:'Jus',usual:600,partner:500,pub:600,st:'indispo',img:'jus-baobab',desc:'Pain de singe, onctueux.'},
+    {id:21,r:6,name:'Eau minérale 1,5 L',cat:'Boissons',usual:500,partner:430,pub:500,st:'dispo',img:'eau-minerale',desc:'Bouteille d\'eau minérale.'},
+    {id:22,r:6,name:'Riz parfumé 1 kg',cat:'Épicerie',usual:900,partner:820,pub:900,st:'dispo',img:'riz-1kg',desc:'Sachet de riz 1 kg.'},
+    {id:23,r:6,name:'Huile végétale 1 L',cat:'Épicerie',usual:1400,partner:1280,pub:1400,st:'dispo',img:'huile-1l',desc:'Bouteille d\'huile végétale.'},
+    {id:24,r:7,name:'Beignets (x6)',cat:'Desserts',usual:500,partner:430,pub:500,st:'dispo',img:'beignets',desc:'Six beignets dorés.'},
+    {id:25,r:7,name:'Gâteau au chocolat (part)',cat:'Desserts',usual:1000,partner:880,pub:1000,st:'dispo',img:'gateau-chocolat',desc:'Part généreuse, glaçage chocolat.'},
+    {id:26,r:7,name:'Salade de fruits',cat:'Desserts',usual:1000,partner:870,pub:1000,st:'dispo',img:'salade-fruits',desc:'Fruits de saison, sirop léger.'},
+  ],
+  couriers:[
+    {id:1,name:'Koffi A.',tel:'01 62 00 00 11',active:true,avail:true,rating:4.8},
+    {id:2,name:'Rachidi B.',tel:'01 62 00 00 12',active:true,avail:false,rating:4.6},
+    {id:3,name:'Daniel M.',tel:'01 62 00 00 13',active:true,avail:true,rating:4.9},
+    {id:4,name:'Séraphin T.',tel:'01 62 00 00 14',active:false,avail:false,rating:4.4},
+  ],
+  promos:[
+    {id:1,code:'FAICHAP10',type:'pct',value:10,scope:'Général FaiChap',max:200,used:37,from:'2026-11-01',to:'2026-12-31',active:true,desc:'10 % sur les produits'},
+    {id:2,code:'LIVGRATUIT',type:'deliv',value:100,scope:'Général FaiChap',max:100,used:12,from:'2026-11-15',to:'2026-12-15',active:true,desc:'Livraison offerte'},
+    {id:3,code:'JOJO500',type:'flat',value:500,scope:'Jojo Grill',max:50,used:8,from:'2026-11-20',to:'2026-12-05',active:true,desc:'500 FCFA sur la commande chez Jojo Grill',r:1},
+  ],
+  roles:['Super administrateur','Administrateur','Responsable des opérations','Responsable commercial','Comptable','Partenaire','Livreur'],
+  modules:['Tableau de bord','Commandes','Courses manuelles','Partenaires & catalogues','Livreurs','Finance & règlements','Promotions','Utilisateurs & permissions','Paramètres & intégrations'],
+  perms:[ // 7 rôles × 9 modules (1 = accès)
+    [1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,0,1],[1,1,1,0,1,0,0,0,0],[1,1,0,1,0,0,1,0,0],[1,0,0,0,0,1,0,0,0],[0,1,0,1,0,0,0,0,0],[0,1,0,0,0,0,0,0,0],
+  ],
+  users:[
+    {n:'Moses',role:'Super administrateur',tel:'—',st:'actif'},{n:'Aïcha D.',role:'Responsable des opérations',tel:'01 63 00 00 01',st:'actif'},
+    {n:'Gilles H.',role:'Responsable commercial',tel:'01 63 00 00 02',st:'actif'},{n:'Mireille Z.',role:'Comptable',tel:'01 63 00 00 03',st:'actif'},
+  ],
+  notifEvents:[
+    ['Confirmation de commande',1,1,0],['Acceptation par le restaurant',1,1,0],['Refus d\'une commande',1,1,1],['Affectation d\'un livreur',1,0,0],
+    ['Récupération des produits',1,1,0],['Départ en livraison',1,1,1],['Livraison terminée',1,1,0],['Confirmation de paiement',1,1,1],
+    ['Annulation',1,1,1],['Nouveau message dans le chat',1,0,0],
+  ],
+  phases:[
+    {t:'Première phase — fonctionnalités essentielles',items:['Site web responsive','Espace client','Vitrines des restaurants et commerces','Gestion des catalogues','Gestion des menus quotidiens ON/OFF','Panier et commandes','Commandes multi-restaurants','Calcul des frais de livraison','Espace partenaire','Espace livreur','Espace administrateur','Création manuelle des courses','Suivi par lien individuel','Synchronisation avec l\'ancien outil','Paiement Mobile Money','Paiement à la livraison','Règlements partenaires','Notifications essentielles','Conditions générales','Partage visuel des produits']},
+    {t:'Deuxième phase — améliorations',items:['Géolocalisation en temps réel','Messagerie intégrée avancée','Avis et évaluations','Promotions et fidélisation','Commandes programmées','Statistiques avancées','Intégration WhatsApp Business API','Automatisation de certaines opérations financières']},
+    {t:'Troisième phase — développement commercial',items:['Extension à d\'autres villes','Intégration de nouveaux commerces','Fonctionnalités avancées de marketplace','Optimisation automatique des tournées','Application mobile dédiée si nécessaire']},
+  ],
+  points:['Architecture du panier multi-restaurants et gestion des sous-commandes','Calcul des frais de livraison en fonction des points de retrait et des trajets','Gestion des tournées avec un seul livreur','Modèle de négociation des prix partenaires','Fonctionnement du chat intégré','Choix du prestataire de paiement','Modalités de rapprochement et de règlement des restaurants','Faisabilité de la synchronisation avec l\'outil de gestion existant','Génération automatique des visuels de partage','Technologies et architecture recommandées pour garantir l\'évolution du système'],
+};

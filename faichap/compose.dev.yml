@@ -1,0 +1,31 @@
+# Services de développement local : MySQL 8 + Redis.
+# PHP tourne sur la machine hôte (php artisan serve).
+# Démarrage : docker compose -f compose.dev.yml up -d
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: faichap-mysql
+    restart: unless-stopped
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_DATABASE: faichap
+      MYSQL_USER: faichap
+      MYSQL_PASSWORD: faichap
+      MYSQL_ROOT_PASSWORD: root
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - faichap-mysql:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    container_name: faichap-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - faichap-redis:/data
+
+volumes:
+  faichap-mysql:
+  faichap-redis:

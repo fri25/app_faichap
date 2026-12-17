@@ -1,0 +1,52 @@
+IMAGES À DÉPOSER DANS CE DOSSIER (la maquette fonctionne sans, les emplacements restent masqués)
+
+RÈGLES
+- Format : JPG pour les photos (.jpg), PNG pour les logos (.png). Noms EXACTEMENT comme ci-dessous, en minuscules.
+- Photos de plats : carrées ou 4:3, 800 px de large suffisent. Couvertures : 1200 x 500 px environ.
+- Banques libres de droits conseillées : Unsplash, Pexels, Pixabay. Vérifiez la licence de chaque photo ; privilégiez de vraies photos de vos partenaires dès qu'ils en fournissent.
+
+=== images/restaurants/ ===
+jojo-cover.jpg   (couverture de Jojo Grill — Chawarma & grillades)
+jojo-logo.png    (logo de Jojo Grill, fond transparent de préférence)
+ib-cover.jpg   (couverture de IB Restaurant — Cuisine béninoise)
+ib-logo.png    (logo de IB Restaurant, fond transparent de préférence)
+nadine-cover.jpg   (couverture de Chez Tata Nadine — Plats locaux)
+nadine-logo.png    (logo de Chez Tata Nadine, fond transparent de préférence)
+ola-cover.jpg   (couverture de Ola Food — Fast-food & chawarma)
+ola-logo.png    (logo de Ola Food, fond transparent de préférence)
+bissap-cover.jpg   (couverture de Fraîcheur Bissap — Jus & boissons)
+bissap-logo.png    (logo de Fraîcheur Bissap, fond transparent de préférence)
+superette-cover.jpg   (couverture de Supérette du Carrefour — Commerce — courses)
+superette-logo.png    (logo de Supérette du Carrefour, fond transparent de préférence)
+douceurs-cover.jpg   (couverture de Douceurs de Natiti — Pâtisserie & desserts)
+douceurs-logo.png    (logo de Douceurs de Natiti, fond transparent de préférence)
+pont-cover.jpg   (couverture de Grillades du Pont — Grillades)
+pont-logo.png    (logo de Grillades du Pont, fond transparent de préférence)
+
+=== images/plats/ (nom du fichier -> idée de recherche) ===
+chawarma-poulet.jpg   (Chawarma poulet — recherche : "chicken shawarma wrap")
+chawarma-viande.jpg   (Chawarma viande — recherche : "beef shawarma wrap")
+brochettes-poulet.jpg   (Brochettes de poulet (x5) — recherche : "chicken skewers grill")
+poulet-braise-frites.jpg   (Poulet braisé & frites — recherche : "grilled chicken fries")
+riz-au-gras.jpg   (Riz au gras & poulet — recherche : "jollof rice chicken")
+igname-pilee.jpg   (Igname pilée, sauce arachide — recherche : "pounded yam soup")
+pate-rouge-poisson.jpg   (Pâte rouge & poisson — recherche : "west african fish stew")
+ragout-igname.jpg   (Ragoût d'igname — recherche : "yam stew")
+akassa.jpg   (Akassa & sauce — recherche : "west african corn dough")
+haricot-gari.jpg   (Haricot & gari — recherche : "beans and gari")
+pate-noire-gombo.jpg   (Pâte noire, sauce gombo — recherche : "okra soup")
+attieke-poisson.jpg   (Attiéké & poisson — recherche : "attieke grilled fish")
+burger-maison.jpg   (Burger maison — recherche : "beef burger")
+chawarma-mixte.jpg   (Chawarma mixte — recherche : "mixed shawarma")
+sandwich-poulet.jpg   (Sandwich poulet — recherche : "chicken sandwich")
+frites.jpg   (Frites — recherche : "french fries")
+jus-bissap.jpg   (Jus de bissap (50 cl) — recherche : "hibiscus drink bissap")
+jus-gingembre.jpg   (Jus de gingembre (50 cl) — recherche : "ginger juice")
+jus-ananas.jpg   (Jus d'ananas (50 cl) — recherche : "pineapple juice")
+jus-baobab.jpg   (Jus de baobab (50 cl) — recherche : "baobab juice")
+eau-minerale.jpg   (Eau minérale 1,5 L — recherche : "water bottle")
+riz-1kg.jpg   (Riz parfumé 1 kg — recherche : "rice bag")
+huile-1l.jpg   (Huile végétale 1 L — recherche : "cooking oil bottle")
+beignets.jpg   (Beignets (x6) — recherche : "beignets fried dough")
+gateau-chocolat.jpg   (Gâteau au chocolat (part) — recherche : "chocolate cake slice")
+salade-fruits.jpg   (Salade de fruits — recherche : "fruit salad")

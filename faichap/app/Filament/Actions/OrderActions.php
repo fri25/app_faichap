@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Filament\Actions;
+
+use App\Enums\DeliveryStatus;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Order;
+use App\Services\OrderWorkflow;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+
+/** Actions de FaiChap sur une commande globale. */
+final class OrderActions
+{
+    /** @return list<Action> */
+    public static function all(): array
+    {
+        return [self::adjustFee(), self::refund(), self::cancel(), self::openTracking()];
+    }
+
+    public static function adjustFee(): Action
+    {
+        return Action::make('adjustFee')
+            ->label('Ajuster les frais')->icon('heroicon-o-adjustments-horizontal')->color('gray')
+            ->visible(fn (Order $record) => ! in_array($record->status, [OrderStatus::Annulee, OrderStatus::Terminee, OrderStatus::EnLivraison], true))
+            ->modalDescription(fn (Order $record) => sprintf('Frais calculés : %s FCFA. Indiquez l’ajustement (négatif pour une réduction).', number_format($record->delivery_fee, 0, ',', ' ')))
+            ->schema([
+                TextInput::make('adjustment')->label('Ajustement')->suffix('FCFA')->integer()->required()
+                    ->default(fn (Order $record) => $record->delivery_fee_adjustment),
+                TextInput::make('reason')->label('Motif')->required(),
+            ])
+            ->action(fn (Order $record, array $data) => RunsWorkflow::run(
+                fn () => app(OrderWorkflow::class)->adjustDeliveryFee($record, (int) $data['adjustment'], $data['reason'], auth()->user()),
+                'Frais de livraison ajustés',
+            ));
+    }
+
+    public static function cancel(): Action
+    {
+        return Action::make('cancel')
+            ->label('Annuler la commande')->icon('heroicon-o-x-circle')->color('danger')
+            ->visible(fn (Order $record) => ! in_array($record->status, [OrderStatus::Annulee, OrderStatus::Terminee], true)
+                && $record->delivery?->status !== DeliveryStatus::EnLivraison)
+            ->modalDescription('Restaurants et livreur seront informés. Si le client a payé, enregistrez ensuite le remboursement.')
+            ->schema([Textarea::make('reason')->label('Motif d’annulation')->required()])
+            ->action(fn (Order $record, array $data) => RunsWorkflow::run(
+                fn () => app(OrderWorkflow::class)->cancel($record, $data['reason'], auth()->user()),
+                'Commande annulée',
+            ));
+    }
+
+    /** Remboursement réel, après annulation ou refus d'un restaurant (montant trop perçu). */
+    public static function refund(): Action
+    {
+        return Action::make('refund')
+            ->label('Enregistrer un remboursement')->icon('heroicon-o-arrow-uturn-left')->color('warning')
+            ->visible(fn (Order $record) => $record->payment_status === PaymentStatus::Reussi
+                && ($record->status === OrderStatus::Annulee || $record->subOrders->contains(fn ($s) => $s->status->value === 'refusee')))
+            ->schema([
+                TextInput::make('amount')->label('Montant remboursé')->suffix('FCFA')->integer()->minValue(1)->required()
+                    ->default(function (Order $record) {
+                        $paid = (int) $record->payments()->where('status', PaymentStatus::Reussi)->sum('amount');
+
+                        return $record->status === OrderStatus::Annulee ? $paid : max(0, $paid - $record->total);
+                    }),
+                TextInput::make('reference')->label('Référence de la transaction de remboursement'),
+                Textarea::make('reason')->label('Motif')->required()->default(fn (Order $record) => $record->cancel_reason),
+            ])
+            ->action(fn (Order $record, array $data) => RunsWorkflow::run(
+                fn () => app(OrderWorkflow::class)->recordRefund($record, (int) $data['amount'], $data['reason'], $data['reference'] ?? null, auth()->user()),
+                'Remboursement enregistré',
+            ));
+    }
+
+    public static function openTracking(): Action
+    {
+        return Action::make('tracking')
+            ->label('Lien de suivi')->icon('heroicon-o-link')->color('gray')
+            ->visible(fn (Order $record) => $record->trackingLink !== null)
+            ->url(fn (Order $record) => $record->trackingLink?->url, shouldOpenInNewTab: true);
+    }
+}
