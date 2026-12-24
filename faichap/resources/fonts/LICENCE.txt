@@ -1,0 +1,3 @@
+Epilogue — Copyright 2020 The Epilogue Project Authors (https://github.com/Etcetera-Type-Co/Epilogue)
+Licence : SIL Open Font License 1.1 — https://openfontlicense.org
+Utilisée pour générer les cartes de partage 9:16 (App\Services\ShareCardGenerator).

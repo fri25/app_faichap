@@ -4,8 +4,9 @@ namespace App\Filament\Admin\Resources\Partners\Schemas;
 
 use App\Enums\PartnerStatus;
 use App\Enums\PartnerType;
+use App\Filament\Forms\ImageUploads;
+use App\Filament\Forms\OpeningHours;
 use App\Support\Phone;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -45,11 +46,11 @@ class PartnerForm
                     ->dehydrateStateUsing(fn (?string $state) => $state ? Phone::normalize($state) : null),
                 TextInput::make('private_email')->label('Email')->email(),
             ]),
-            Section::make('Horaires')->columnSpanFull()->collapsed()->schema([
-                KeyValue::make('opening_hours')->label('Horaires par jour')
-                    ->keyLabel('Jour (1 = lundi)')->valueLabel('Horaires')
-                    ->helperText('L’éditeur d’horaires détaillé sera livré avec l’espace partenaire.'),
+            Section::make('Images de la vitrine')->columnSpanFull()->columns(3)->schema([
+                ImageUploads::partnerLogo(),
+                ImageUploads::partnerCover()->columnSpan(2),
             ]),
+            OpeningHours::section()->columnSpanFull()->collapsed(),
         ]);
     }
 }

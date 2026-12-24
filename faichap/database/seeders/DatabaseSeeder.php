@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolesAndPermissionsSeeder::class,
             PlatformSeeder::class,
+            CuisineCategorySeeder::class,
         ]);
 
         // Données fictives uniquement hors production.

@@ -3,8 +3,10 @@
 namespace App\Filament\Admin\Resources\Deliveries;
 
 use App\Filament\Admin\Concerns\RequiresModule;
+use App\Filament\Admin\Resources\Deliveries\Pages\CreateDelivery;
 use App\Filament\Admin\Resources\Deliveries\Pages\ListDeliveries;
 use App\Filament\Admin\Resources\Deliveries\Pages\ViewDelivery;
+use App\Filament\Admin\Resources\Deliveries\Schemas\DeliveryForm;
 use App\Filament\Admin\Resources\Deliveries\Schemas\DeliveryInfolist;
 use App\Filament\Admin\Resources\Deliveries\Tables\DeliveriesTable;
 use App\Models\Delivery;
@@ -35,6 +37,11 @@ class DeliveryResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'reference';
 
+    public static function form(Schema $schema): Schema
+    {
+        return DeliveryForm::configure($schema);
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         return DeliveryInfolist::configure($schema);
@@ -48,6 +55,7 @@ class DeliveryResource extends Resource
     public static function getRelations(): array
     {
         return [
+            RelationManagers\StopsRelationManager::class,
         ];
     }
 
@@ -55,6 +63,7 @@ class DeliveryResource extends Resource
     {
         return [
             'index' => ListDeliveries::route('/'),
+            'create' => CreateDelivery::route('/create'),
             'view' => ViewDelivery::route('/{record}'),
         ];
     }

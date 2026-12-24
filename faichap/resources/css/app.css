@@ -2,8 +2,39 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../../app/Livewire/**/*.php';
 
+/* Charte FaiChap (maquette client) */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Epilogue', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    --color-bleu: #2121a3;
+    --color-bleu-fonce: #17177a;
+    --color-bleu-clair: #e9e9f8;
+    --color-rouge: #c3161c;
+    --color-rouge-clair: #fbe6e7;
+    --color-jaune: #fec200;
+    --color-jaune-clair: #fff5cc;
+    --color-vert: #1c8a4c;
+    --color-vert-clair: #e1f4e9;
+    --color-orange: #d9730d;
+    --color-encre: #14142b;
+    --color-gris: #5f6078;
+    --color-ligne: #e3e3ee;
+    --color-fond: #f6f6fb;
 }
+
+/* Classes de composants : déclarées en @utility pour accepter les variantes (hover:, peer-checked:…). */
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-bleu text-white hover:bg-bleu-fonce; }
+@utility btn-jaune { @apply btn bg-jaune text-encre hover:brightness-95; }
+@utility btn-vert { @apply btn bg-vert text-white hover:brightness-110; }
+@utility btn-ghost { @apply btn border border-ligne bg-white text-encre hover:bg-fond; }
+@utility card { @apply rounded-2xl border border-ligne bg-white p-4; }
+@utility input { @apply w-full rounded-xl border border-ligne bg-white px-3.5 py-2.5 text-sm outline-none focus:border-bleu focus:ring-2 focus:ring-bleu/15; }
+@utility label { @apply mb-1 block text-xs font-bold text-gris; }
+@utility badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold; }
+@utility chip { @apply inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-ligne bg-white px-3.5 py-1.5 text-sm font-bold; }
+@utility chip-on { @apply border-bleu bg-bleu text-white; }
+
+[x-cloak] { display: none !important; }

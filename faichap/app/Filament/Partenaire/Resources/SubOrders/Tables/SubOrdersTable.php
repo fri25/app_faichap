@@ -3,6 +3,7 @@
 namespace App\Filament\Partenaire\Resources\SubOrders\Tables;
 
 use App\Enums\SubOrderStatus;
+use App\Filament\Actions\SubOrderActions;
 use App\Models\SubOrder;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -27,6 +28,6 @@ class SubOrdersTable
                 TextColumn::make('status')->label('Statut')->badge(),
             ])
             ->filters([SelectFilter::make('status')->label('Statut')->options(SubOrderStatus::class)])
-            ->recordActions([ViewAction::make()]);
+            ->recordActions([...SubOrderActions::all(), ViewAction::make()]);
     }
 }

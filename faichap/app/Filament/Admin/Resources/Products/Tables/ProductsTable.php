@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\Products\Tables;
 
 use App\Enums\ProductStatus;
+use App\Filament\Actions\ShareCardAction;
 use App\Models\Product;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\SelectColumn;
@@ -32,6 +33,6 @@ class ProductsTable
                 SelectFilter::make('status')->label('Statut')->options(ProductStatus::class),
                 TrashedFilter::make(),
             ])
-            ->recordActions([EditAction::make()]);
+            ->recordActions([ShareCardAction::make(), EditAction::make()]);
     }
 }

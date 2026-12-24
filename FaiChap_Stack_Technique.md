@@ -1,7 +1,7 @@
 # FaiChap Livraison — Stack technique
 
 > **Document de référence technique** — basé sur le cahier des charges fonctionnel du 29 novembre 2026
-> **Version :** 1.3 — 17 décembre 2026 (plan de notifications, corrections de cohérence, compléments issus des maquettes)
+> **Version :** 1.4 — 17 décembre 2026 (accueil façon maquette : catégories, ventes flash, recommandations et deals en phase 1)
 > **Statut :** proposition (le choix du prestataire de paiement reste à valider)
 
 ---
@@ -180,7 +180,10 @@ Table séparée `product_price_history` : chaque modification de prix est horoda
 | `tracking_links` | Jetons uniques de suivi sans inscription |
 | `conversations` / `messages` | Messagerie client ↔ restaurant (modérable par l'admin) |
 | `terms_versions` / `terms_acceptances` | CGU : version, date et heure d'acceptation |
-| `promotions` / `promo_usages` | Codes promo, limites, dates de validité |
+| `cuisine_categories` | Catégories de l’accueil (« Que voulez-vous manger aujourd’hui ? »), avec image ou icône |
+| `flash_sales` | Ventes flash : produit, prix flash, stock, quantité réservée, début, fin. Le stock est réservé à la commande et rendu en cas de refus ou d’annulation ; la réduction est financée par FaiChap (le partenaire garde son prix) |
+| `products.compare_at_price` | Ancien prix barré, pour la section « meilleurs deals » |
+| `promotions` / `promo_usages` | Codes promo, limites, dates de validité (phase 2) |
 | `sync_logs` | Journal des échanges avec l'outil de gestion existant |
 | `notification_preferences` | Canaux de notification choisis par chaque utilisateur (section 4.6) |
 | `notification_logs` | Historique des envois : canal, statut de livraison, coût estimé (section 4.6) |
@@ -324,10 +327,10 @@ Le choix du prestataire n'est **pas encore arrêté**. Il dépendra des frais, d
 ## 7. Découpage par phases
 
 ### Phase 1 — Lancement
-Site responsive (PWA) · espace client · vitrines · catalogues · menus ON/OFF · panier multi-restaurants · frais de livraison configurables · espaces partenaire, livreur et admin · courses manuelles · lien de suivi · synchronisation avec l'ancien outil · paiement (à définir) + paiement à la livraison · reversements partenaires (manuels, historisés) · notifications (site, push, WhatsApp Cloud API, SMS de secours, email) · CGU · cartes de partage 9:16.
+Site responsive (PWA) · espace client · vitrines · catalogues · menus ON/OFF · panier multi-restaurants · frais de livraison configurables · espaces partenaire, livreur et admin · courses manuelles · lien de suivi · synchronisation avec l'ancien outil · paiement (à définir) + paiement à la livraison · reversements partenaires (manuels, historisés) · notifications (site, push, WhatsApp Cloud API, SMS de secours, email) · CGU · cartes de partage 9:16 · accueil façon maquette : catégories de cuisine, ventes flash (prix, stock, période), recommandations, meilleurs deals (prix barrés).
 
 ### Phase 2 — Améliorations
-Carte de suivi en temps réel · messagerie avancée · avis et notes · promotions et fidélité · commandes programmées · statistiques avancées · commande automatisée via WhatsApp (chatbot) · automatisation de certains flux financiers.
+Carte de suivi en temps réel · messagerie avancée · avis et notes · codes promo et fidélité · commandes programmées · statistiques avancées · commande automatisée via WhatsApp (chatbot) · automatisation de certains flux financiers.
 
 ### Phase 3 — Développement commercial
 Multi-villes · marketplace avancée · optimisation automatique des tournées · application mobile native (Flutter ou React Native, branchée sur l'API existante).

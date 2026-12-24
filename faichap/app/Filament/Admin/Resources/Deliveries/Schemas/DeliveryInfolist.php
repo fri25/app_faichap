@@ -3,8 +3,6 @@
 namespace App\Filament\Admin\Resources\Deliveries\Schemas;
 
 use App\Models\Delivery;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -21,6 +19,9 @@ class DeliveryInfolist
                 TextEntry::make('source')->label('Canal')->badge(),
                 TextEntry::make('order.reference')->label('Commande')->placeholder('Course manuelle'),
                 TextEntry::make('creator.name')->label('Créée par')->placeholder('Site'),
+                TextEntry::make('cancel_reason')->label('Motif d’annulation')->color('danger')->columnSpanFull()
+                    ->visible(fn (Delivery $d) => filled($d->cancel_reason)),
+                TextEntry::make('trackingLink.url')->label('Lien de suivi')->copyable()->columnSpanFull()->placeholder('—'),
             ]),
             Section::make('Livreur')->columnSpan(1)->schema([
                 TextEntry::make('courier.user.name')->label('Livreur')->placeholder('Non affecté'),
@@ -36,21 +37,6 @@ class DeliveryInfolist
             Section::make('Client')->columnSpan(1)->schema([
                 TextEntry::make('customer_name')->label('Nom'),
                 TextEntry::make('customer_phone')->label('Téléphone'),
-            ]),
-            Section::make('Étapes')->columnSpanFull()->schema([
-                RepeatableEntry::make('stops')->hiddenLabel()->table([
-                    TableColumn::make('#'),
-                    TableColumn::make('Type'),
-                    TableColumn::make('Lieu'),
-                    TableColumn::make('Statut'),
-                    TableColumn::make('Fait à'),
-                ])->schema([
-                    TextEntry::make('sequence'),
-                    TextEntry::make('type')->badge(),
-                    TextEntry::make('address'),
-                    TextEntry::make('status')->badge(),
-                    TextEntry::make('completed_at')->dateTime('H:i')->placeholder('—'),
-                ]),
             ]),
         ]);
     }

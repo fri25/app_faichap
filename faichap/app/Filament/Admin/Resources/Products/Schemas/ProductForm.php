@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\Products\Schemas;
 
 use App\Enums\ProductStatus;
+use App\Filament\Forms\ImageUploads;
 use App\Models\ProductCategory;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -32,6 +33,9 @@ class ProductForm
                         return ProductCategory::create(['partner_id' => $partnerId, 'name' => $data['name']])->getKey();
                     }),
                 TextInput::make('name')->label('Nom')->required()->columnSpanFull(),
+                Select::make('cuisine_category_id')->label('Catégorie de l’accueil')
+                    ->relationship('cuisineCategory', 'name')->preload()
+                    ->helperText('« Que voulez-vous manger aujourd’hui ? »'),
                 Textarea::make('description')->label('Description')->rows(2)->columnSpanFull(),
             ]),
             Section::make('Disponibilité')->columnSpan(1)->schema([
@@ -39,6 +43,7 @@ class ProductForm
                 DateTimePicker::make('unavailable_until')->label('Indisponible jusqu’au')
                     ->visible(fn (Get $get) => $get('status') === ProductStatus::Indisponible || $get('status') === 'indisponible'),
             ]),
+            Section::make('Photo')->columnSpanFull()->schema([ImageUploads::productPhoto()]),
             Section::make('Prix')
                 ->description('Prix habituel (boutique) → prix partenaire négocié → prix public FaiChap. Chaque modification est historisée.')
                 ->columnSpanFull()->columns(4)->schema([
@@ -48,6 +53,9 @@ class ProductForm
                         ->gte('partner_price'),
                     TextInput::make('margin_preview')->label('Marge FaiChap')->suffix('FCFA')->disabled()->dehydrated(false)
                         ->placeholder(fn (Get $get) => (string) max(0, (int) $get('public_price') - (int) $get('partner_price'))),
+                    TextInput::make('compare_at_price')->label('Ancien prix (barré)')->suffix('FCFA')->integer()->nullable()
+                        ->gt('public_price')
+                        ->helperText('Facultatif : fait apparaître le produit dans « Les meilleurs deals ».'),
                     TextInput::make('proposed_partner_price')->label('Prix proposé par le partenaire')->suffix('FCFA')->disabled()
                         ->visible(fn ($record) => $record?->proposed_partner_price !== null),
                 ]),

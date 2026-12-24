@@ -33,7 +33,7 @@ class AdminPanelTest extends TestCase
             ['/admin'], ['/admin/orders'], ['/admin/deliveries'], ['/admin/partners'], ['/admin/partners/create'],
             ['/admin/products'], ['/admin/products/create'], ['/admin/couriers'], ['/admin/couriers/create'],
             ['/admin/users'], ['/admin/users/create'], ['/admin/delivery-zones'], ['/admin/pricing-rules'],
-            ['/admin/partner-settlements'], ['/admin/partner-settlements/create'],
+            ['/admin/partner-settlements'], ['/admin/partner-settlements/create'], ['/admin/notification-logs'], ['/admin/incidents'],
         ];
     }
 

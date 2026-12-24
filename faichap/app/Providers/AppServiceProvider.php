@@ -3,6 +3,14 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Notifications\Channels\CloudApiWhatsAppClient;
+use App\Notifications\Channels\LogSmsGateway;
+use App\Notifications\Channels\LogWhatsAppClient;
+use App\Notifications\Channels\SmsGateway;
+use App\Notifications\Channels\WhatsAppClient;
+use App\Services\Auth\NotificationOtpSender;
+use App\Services\Auth\OtpSender;
+use App\Services\Cart\Cart;
 use App\Support\Roles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -12,7 +20,17 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Codes OTP : WhatsApp (modèle authentication), SMS en repli.
+        $this->app->bind(OtpSender::class, NotificationOtpSender::class);
+
+        // Pilotes d'envoi : « log » en développement, fournisseurs réels en production.
+        $this->app->bind(WhatsAppClient::class, fn () => match (config('faichap.notifications.whatsapp.driver')) {
+            'cloud' => new CloudApiWhatsAppClient,
+            default => new LogWhatsAppClient,
+        });
+        // Agrégateur SMS à choisir (point n°3) : journal en attendant.
+        $this->app->bind(SmsGateway::class, LogSmsGateway::class);
+        $this->app->scoped(Cart::class);
     }
 
     public function boot(): void

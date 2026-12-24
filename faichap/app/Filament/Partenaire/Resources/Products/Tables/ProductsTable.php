@@ -3,6 +3,7 @@
 namespace App\Filament\Partenaire\Resources\Products\Tables;
 
 use App\Enums\ProductStatus;
+use App\Filament\Actions\ShareCardAction;
 use App\Models\Product;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\SelectColumn;
@@ -26,6 +27,6 @@ class ProductsTable
                 SelectColumn::make('status')->label('Statut')->options(ProductStatus::options())->selectablePlaceholder(false),
             ])
             ->filters([SelectFilter::make('status')->label('Statut')->options(ProductStatus::class)])
-            ->recordActions([EditAction::make()->label('Modifier')]);
+            ->recordActions([ShareCardAction::make(), EditAction::make()->label('Modifier')]);
     }
 }

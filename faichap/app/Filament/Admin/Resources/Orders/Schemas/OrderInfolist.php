@@ -3,8 +3,6 @@
 namespace App\Filament\Admin\Resources\Orders\Schemas;
 
 use App\Models\Order;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -34,28 +32,7 @@ class OrderInfolist
                 TextEntry::make('address_details')->label('Indication')->placeholder('—'),
                 TextEntry::make('delivery_instructions')->label('Instructions')->placeholder('—'),
             ]),
-            Section::make('Sous-commandes par restaurant')->columnSpan(2)->schema([
-                RepeatableEntry::make('subOrders')->hiddenLabel()->schema([
-                    TextEntry::make('partner.name')->label('Restaurant')->weight('bold'),
-                    TextEntry::make('status')->label('Statut')->badge(),
-                    TextEntry::make('prep_minutes')->label('Préparation')->suffix(' min')->placeholder('—'),
-                    TextEntry::make('refusal_reason')->label('Motif de refus')->placeholder('—'),
-                    RepeatableEntry::make('items')->label('Produits')->columnSpanFull()->table([
-                        TableColumn::make('Produit'),
-                        TableColumn::make('Qté'),
-                        TableColumn::make('Prix partenaire'),
-                        TableColumn::make('Prix public'),
-                        TableColumn::make('Note'),
-                    ])->schema([
-                        TextEntry::make('product_name'),
-                        TextEntry::make('quantity'),
-                        TextEntry::make('partner_price')->formatStateUsing($fcfa),
-                        TextEntry::make('public_price')->formatStateUsing($fcfa),
-                        TextEntry::make('note')->placeholder('—'),
-                    ]),
-                ])->columns(4),
-            ]),
-            Section::make('Montants (figés)')->columnSpan(1)->schema([
+            Section::make('Montants (figés)')->columnSpanFull()->columns(4)->schema([
                 TextEntry::make('products_total')->label('Produits')->formatStateUsing($fcfa),
                 TextEntry::make('delivery_fee')->label('Frais de livraison calculés')->formatStateUsing($fcfa),
                 TextEntry::make('delivery_fee_adjustment')->label('Ajustement admin')->formatStateUsing($fcfa),

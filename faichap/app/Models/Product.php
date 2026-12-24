@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
-use App\Enums\PartnerStatus;
 use App\Enums\ProductStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -38,6 +38,7 @@ class Product extends Model implements HasMedia
             'partner_price' => 'integer',
             'public_price' => 'integer',
             'proposed_partner_price' => 'integer',
+            'compare_at_price' => 'integer',
         ];
     }
 
@@ -73,12 +74,14 @@ class Product extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('photo')->singleFile();
+        $this->addMediaCollection('photo')->singleFile()->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
     }
 
     public function registerMediaConversions(?Media $media = null): void
     {
-        $this->addMediaConversion('webp')->format('webp')->width(800)->nonQueued();
+        // Versions WebP : « webp » pour la page produit, « thumb » pour les listes (connexions lentes).
+        $this->addMediaConversion('webp')->format('webp')->width(800)->quality(80)->nonQueued();
+        $this->addMediaConversion('thumb')->format('webp')->width(320)->quality(75)->nonQueued();
     }
 
     /** Marge FaiChap par unité. */
@@ -98,8 +101,56 @@ class Product extends Model implements HasMedia
     {
         return $this->status === ProductStatus::Disponible
             && ($this->unavailable_until === null || $this->unavailable_until->isPast())
-            && $this->partner?->status === PartnerStatus::Actif
-            && $this->partner->is_open;
+            && $this->partner !== null
+            && $this->partner->isOpenNow();
+    }
+
+    /* ===================== Prix affichés ===================== */
+
+    /** Vente flash en cours sur ce produit (null sinon). À précharger avec with('runningFlashSale'). */
+    public function runningFlashSale(): HasOne
+    {
+        return $this->hasOne(FlashSale::class)->running()->orderBy('flash_price');
+    }
+
+    public function flashSales(): HasMany
+    {
+        return $this->hasMany(FlashSale::class);
+    }
+
+    /** Prix payé par le client maintenant : prix flash si une vente est en cours, sinon prix public. */
+    public function priceNow(): int
+    {
+        $flash = $this->runningFlashSale;
+
+        return $flash && $flash->flash_price < $this->public_price ? $flash->flash_price : $this->public_price;
+    }
+
+    /** Prix barré à afficher : prix public pendant une vente flash, sinon l'ancien prix du « deal ». */
+    public function strikePrice(): ?int
+    {
+        if ($this->priceNow() < $this->public_price) {
+            return $this->public_price;
+        }
+
+        return $this->compare_at_price && $this->compare_at_price > $this->public_price ? $this->compare_at_price : null;
+    }
+
+    public function discountPercent(): ?int
+    {
+        $strike = $this->strikePrice();
+
+        return $strike ? (int) round(100 - $this->priceNow() * 100 / $strike) : null;
+    }
+
+    public function isOnFlashSale(): bool
+    {
+        return $this->priceNow() < $this->public_price;
+    }
+
+    public function cuisineCategory(): BelongsTo
+    {
+        return $this->belongsTo(CuisineCategory::class);
     }
 
     public function partner(): BelongsTo

@@ -14,10 +14,15 @@ use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Enums\ServiceType;
 use App\Enums\SubOrderStatus;
+use App\Events\CourierAssigned;
+use App\Events\OrderPlaced;
+use App\Events\OrderStatusChanged;
 use App\Models\Courier;
+use App\Models\CuisineCategory;
 use App\Models\CustomerProfile;
 use App\Models\Delivery;
 use App\Models\DeliveryZone;
+use App\Models\FlashSale;
 use App\Models\Order;
 use App\Models\Partner;
 use App\Models\Product;
@@ -26,6 +31,7 @@ use App\Services\DeliveryFeeCalculator;
 use App\Services\OrderStatusResolver;
 use App\Support\Roles;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 
 /**
@@ -49,9 +55,16 @@ class DemoSeeder extends Seeder
     {
         $this->staff();
         $this->partners();
+        $this->merchandising();
         $this->couriers();
         $this->customers();
-        $this->orders();
+
+        // Données fictives : aucune notification (WhatsApp, SMS, push) ne doit partir.
+        Event::fakeFor(fn () => $this->orders(), [
+            OrderStatusChanged::class,
+            OrderPlaced::class,
+            CourierAssigned::class,
+        ]);
     }
 
     private function user(string $name, string $phone, string $role, array $extra = []): User
@@ -86,6 +99,8 @@ class DemoSeeder extends Seeder
             5 => ['bissap', 'Fraîcheur Bissap', 'Jus & boissons', 'restaurant', 'Ourbouga', '08:00', '20:00', true, 5, 'actif', 'Jus naturels pressés chaque matin.'],
             6 => ['superette', 'Supérette du Carrefour', 'Commerce — courses', 'commerce', 'Kantaborifa', '07:30', '21:00', true, 10, 'actif', 'Produits d’épicerie et de première nécessité.'],
             7 => ['douceurs', 'Douceurs de Natiti', 'Pâtisserie & desserts', 'restaurant', 'Winkè', '09:00', '19:00', false, 15, 'actif', 'Beignets, gâteaux et desserts frais.'],
+            9 => ['pizza-atacora', 'Pizza Atacora', 'Pizzas au four', 'restaurant', 'Ourbouga', '11:00', '23:00', true, 30, 'actif', 'Pâte préparée chaque jour, cuisson au four à pizza.'],
+            10 => ['matin-doux', 'Matin Doux', 'Petit-déjeuner', 'restaurant', 'Bérécingou', '06:30', '14:00', true, 10, 'actif', 'Le petit-déjeuner livré avant le départ au travail.'],
             8 => ['pont', 'Grillades du Pont', 'Grillades', 'restaurant', 'Bérécingou', '17:00', '23:00', true, 25, 'en_validation', 'Demande d’adhésion en cours d’examen.'],
         ];
 
@@ -137,6 +152,15 @@ class DemoSeeder extends Seeder
             [24, 7, 'Beignets (x6)', 'Desserts', 500, 430, 500, 'disponible', 'Six beignets dorés.'],
             [25, 7, 'Gâteau au chocolat (part)', 'Desserts', 1000, 880, 1000, 'disponible', 'Part généreuse, glaçage chocolat.'],
             [26, 7, 'Salade de fruits', 'Desserts', 1000, 870, 1000, 'disponible', 'Fruits de saison, sirop léger.'],
+            [27, 9, 'Pizza margherita', 'Pizzas', 3000, 2700, 3000, 'disponible', 'Tomate, mozzarella, basilic.'],
+            [28, 9, 'Pizza reine', 'Pizzas', 3500, 3150, 3500, 'disponible', 'Jambon, champignons, mozzarella.'],
+            [29, 9, 'Pizza 4 fromages', 'Pizzas', 4000, 3600, 4000, 'disponible', 'Quatre fromages fondants.'],
+            [30, 9, 'Pizza poulet BBQ', 'Pizzas', 4000, 3600, 4000, 'disponible', 'Poulet, oignons, sauce barbecue.'],
+            [31, 10, 'Petit-déj complet', 'Petit-déjeuner', 1500, 1350, 1500, 'disponible', 'Omelette, pain, boisson chaude au choix.'],
+            [32, 10, 'Bouillie de mil & beignets', 'Petit-déjeuner', 700, 620, 700, 'disponible', 'Bouillie de mil, beignets chauds.'],
+            [33, 10, 'Pain-omelette', 'Petit-déjeuner', 600, 530, 600, 'disponible', 'Pain frais, omelette, oignons.'],
+            [34, 10, 'Crêpes au miel (x3)', 'Petit-déjeuner', 800, 700, 800, 'disponible', 'Trois crêpes tièdes, miel.'],
+            [35, 10, 'Café au lait', 'Boissons chaudes', 400, 340, 400, 'disponible', 'Café chaud, lait.'],
         ];
 
         foreach ($products as $sort => [$id, $pid, $name, $cat, $usual, $partnerPrice, $public, $st, $desc]) {
@@ -155,6 +179,38 @@ class DemoSeeder extends Seeder
                     'sort' => $sort,
                 ]
             );
+        }
+    }
+
+    /** Catégories de l'accueil, prix barrés et ventes flash de la maquette. */
+    private function merchandising(): void
+    {
+        $categories = CuisineCategory::pluck('id', 'slug');
+        $map = [
+            'grill' => [1, 2, 3, 4, 14], 'local' => [5, 6, 7, 8, 9, 10, 11, 12], 'fast' => [13, 15, 16],
+            'jus' => [17, 18, 19, 20], 'courses' => [21, 22, 23], 'dessert' => [24, 25, 26],
+            'pizza' => [27, 28, 29, 30], 'petitdej' => [31, 32, 33, 34, 35],
+        ];
+        foreach ($map as $slug => $ids) {
+            foreach ($ids as $id) {
+                $this->products[$id]->update(['cuisine_category_id' => $categories[$slug] ?? null]);
+            }
+        }
+
+        // « Les meilleurs deals » : ancien prix barré.
+        foreach ([7 => 1700, 11 => 1200, 12 => 2000, 14 => 2300, 19 => 700, 23 => 1500, 25 => 1200, 27 => 3500] as $id => $old) {
+            $this->products[$id]->update(['compare_at_price' => $old]);
+        }
+
+        // « Ventes Flash » : 8 heures à partir du chargement des données.
+        foreach ([1 => [1200, 14], 13 => [1600, 9], 5 => [1100, 20], 28 => [2800, 8], 17 => [350, 30], 31 => [1200, 12]] as $id => [$price, $stock]) {
+            FlashSale::create([
+                'product_id' => $this->products[$id]->id,
+                'flash_price' => $price,
+                'stock' => $stock,
+                'starts_at' => now()->subMinute(),
+                'ends_at' => now()->addHours(8),
+            ]);
         }
     }
 

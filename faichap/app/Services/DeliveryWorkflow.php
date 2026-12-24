@@ -19,14 +19,17 @@ use App\Events\CourierAssigned;
 use App\Events\CourierDeclined;
 use App\Events\DeliveryCompleted;
 use App\Events\IncidentReported;
+use App\Events\ManualDeliveryCreated;
 use App\Exceptions\WorkflowException;
 use App\Models\Courier;
 use App\Models\Delivery;
 use App\Models\DeliveryStop;
 use App\Models\Incident;
 use App\Models\User;
+use App\Support\Phone;
 use App\Support\StaffAlert;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Transitions d'une course : affectation, réponse du livreur, retraits, départ, livraison,
@@ -230,12 +233,12 @@ class DeliveryWorkflow
 
         $delivery = DB::transaction(function () use ($data, $actor) {
             $delivery = Delivery::create([
-                'reference' => 'TMP-'.\Illuminate\Support\Str::uuid(),
+                'reference' => 'TMP-'.Str::uuid(),
                 'source' => $data['source'],
                 'service_type' => $data['service_type'],
                 'status' => DeliveryStatus::AAffecter,
                 'customer_name' => $data['customer_name'],
-                'customer_phone' => \App\Support\Phone::normalize($data['customer_phone']),
+                'customer_phone' => Phone::normalize($data['customer_phone']),
                 'pickup_location' => $data['pickup_location'],
                 'destination' => $data['destination'],
                 'package_description' => $data['package_description'] ?? null,
@@ -252,6 +255,7 @@ class DeliveryWorkflow
             return $delivery;
         });
 
+        ManualDeliveryCreated::dispatch($delivery);
         $this->log($delivery, $actor, 'Course manuelle créée ('.($delivery->source->getLabel()).')');
 
         if (! empty($data['courier_id'])) {

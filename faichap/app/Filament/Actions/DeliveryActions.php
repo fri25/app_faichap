@@ -22,8 +22,7 @@ final class DeliveryActions
         return [
             self::assign(),
             ActionGroup::make([self::confirmForCourier(true), self::confirmForCourier(false)])
-                ->label('Réponse du livreur')->icon('heroicon-o-phone')->button()->color('gray')
-                ->visible(fn (Delivery $record) => $record->courier_acceptance === CourierAcceptance::Proposee && $record->courier_id),
+                ->label('Réponse du livreur')->icon('heroicon-o-phone')->button()->color('gray'),
             self::depart(),
             self::complete(),
             self::reportIncident(),
@@ -66,6 +65,7 @@ final class DeliveryActions
             ->label($accept ? 'Le livreur accepte' : 'Le livreur est indisponible')
             ->icon($accept ? 'heroicon-o-hand-thumb-up' : 'heroicon-o-hand-thumb-down')
             ->color($accept ? 'success' : 'danger')
+            ->visible(fn (Delivery $record) => $record->courier_acceptance === CourierAcceptance::Proposee && $record->courier_id !== null)
             ->requiresConfirmation()
             ->action(fn (Delivery $record) => RunsWorkflow::run(
                 fn () => app(DeliveryWorkflow::class)->respond($record, $accept, auth()->user()),

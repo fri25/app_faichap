@@ -5,9 +5,12 @@ namespace App\Filament\Actions;
 use App\Enums\DeliveryStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Models\Courier;
 use App\Models\Order;
+use App\Services\DeliveryWorkflow;
 use App\Services\OrderWorkflow;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 
@@ -17,7 +20,55 @@ final class OrderActions
     /** @return list<Action> */
     public static function all(): array
     {
-        return [self::adjustFee(), self::refund(), self::cancel(), self::openTracking()];
+        return [self::confirmPayment(), self::rejectPayment(), self::assignCourier(), self::adjustFee(), self::refund(), self::cancel(), self::openTracking()];
+    }
+
+    /** Validation manuelle d'un paiement Mobile Money (référence vérifiée sur le relevé). */
+    public static function confirmPayment(): Action
+    {
+        return Action::make('confirmPayment')
+            ->label('Valider le paiement')->icon('heroicon-o-banknotes')->color('success')
+            ->visible(fn (Order $record) => $record->payment_status === PaymentStatus::EnVerification)
+            ->requiresConfirmation()
+            ->modalDescription(function (Order $record) {
+                $p = $record->payments()->where('status', PaymentStatus::EnVerification)->latest()->first();
+
+                return $p ? sprintf('Vérifiez sur le relevé %s : %s FCFA, référence %s.', $p->method->getLabel(), number_format($p->amount, 0, ',', ' '), $p->provider_reference) : null;
+            })
+            ->action(fn (Order $record) => RunsWorkflow::run(
+                fn () => app(OrderWorkflow::class)->confirmPayment($record, auth()->user()),
+                'Paiement validé',
+            ));
+    }
+
+    public static function rejectPayment(): Action
+    {
+        return Action::make('rejectPayment')
+            ->label('Rejeter le paiement')->icon('heroicon-o-no-symbol')->color('danger')
+            ->visible(fn (Order $record) => $record->payment_status === PaymentStatus::EnVerification)
+            ->schema([Textarea::make('reason')->label('Motif')->required()->default('Transaction introuvable sur le relevé')])
+            ->action(fn (Order $record, array $data) => RunsWorkflow::run(
+                fn () => app(OrderWorkflow::class)->rejectPayment($record, $data['reason'], auth()->user()),
+                'Paiement rejeté',
+            ));
+    }
+
+    /** Raccourci : affecter le livreur de la course depuis la fiche commande. */
+    public static function assignCourier(): Action
+    {
+        return Action::make('assignCourier')
+            ->label(fn (Order $record) => $record->delivery?->courier_id ? 'Réaffecter le livreur' : 'Affecter un livreur')
+            ->icon('heroicon-o-truck')->color('primary')
+            ->visible(fn (Order $record) => $record->delivery !== null
+                && in_array($record->delivery->status, [DeliveryStatus::AAffecter, DeliveryStatus::Affectee, DeliveryStatus::EnRecuperation], true)
+                && $record->status !== OrderStatus::Annulee)
+            ->schema([
+                Select::make('courier_id')->label('Livreur')->options(fn () => DeliveryActions::courierOptions())->required()->searchable(),
+            ])
+            ->action(fn (Order $record, array $data) => RunsWorkflow::run(
+                fn () => app(DeliveryWorkflow::class)->assign($record->delivery, Courier::findOrFail($data['courier_id']), auth()->user()),
+                'Livreur affecté : il doit maintenant accepter la course',
+            ));
     }
 
     public static function adjustFee(): Action

@@ -3,6 +3,7 @@
 namespace App\Filament\Partenaire\Resources\Products\Schemas;
 
 use App\Enums\ProductStatus;
+use App\Filament\Forms\ImageUploads;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -20,6 +21,7 @@ class ProductForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
+            Section::make('Photo')->columnSpanFull()->schema([ImageUploads::productPhoto()]),
             Section::make('Disponibilité')->schema([
                 Select::make('status')->label('Statut')->options(ProductStatus::class)->required()->live()
                     ->helperText('Seuls les produits « Disponible » sont visibles et commandables.'),

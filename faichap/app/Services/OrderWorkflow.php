@@ -3,17 +3,21 @@
 namespace App\Services;
 
 use App\Enums\DeliveryStatus;
-use App\Enums\DeliveryStopStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\SubOrderStatus;
+use App\Events\PaymentConfirmed;
+use App\Events\PaymentRejected;
 use App\Events\SubOrderRefused;
 use App\Exceptions\WorkflowException;
+use App\Models\FlashSale;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\SubOrder;
 use App\Models\User;
 use App\Support\StaffAlert;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -67,7 +71,8 @@ class OrderWorkflow
                 'refused_at' => now(),
             ]);
 
-            // L'étape de retrait chez ce restaurant n'a plus lieu d'être.
+            // Stock de vente flash rendu, étape de retrait chez ce restaurant supprimée.
+            $this->releaseFlashStock($sub->items()->get());
             $sub->order->delivery?->stops()->where('sub_order_id', $sub->id)->delete();
 
             $this->recalculate($sub->order->fresh());
@@ -131,6 +136,9 @@ class OrderWorkflow
                 'cancelled_at' => now(),
                 'cancel_reason' => $reason,
             ]);
+
+            // Les restaurants déjà refusés ont rendu leur stock flash au moment du refus.
+            $this->releaseFlashStock($order->items()->whereHas('subOrder', fn ($q) => $q->where('status', '!=', SubOrderStatus::Refusee))->get());
 
             $this->resolver->refresh($order);
         });
@@ -204,6 +212,54 @@ class OrderWorkflow
         });
     }
 
+    /**
+     * FaiChap a vérifié la transaction Mobile Money sur son relevé : le paiement est réussi.
+     * C'est la seule façon de rendre « payée » une commande en validation manuelle.
+     */
+    public function confirmPayment(Order $order, ?User $actor = null): Order
+    {
+        $payment = $this->pendingPayment($order);
+
+        DB::transaction(function () use ($order, $payment) {
+            $payment->update(['status' => PaymentStatus::Reussi, 'confirmed_at' => now()]);
+            $order->update(['payment_status' => PaymentStatus::Reussi]);
+            $order->delivery?->update(['amount_to_collect' => 0]);
+        });
+
+        PaymentConfirmed::dispatch($order);
+        $this->log($order, $actor, sprintf('Paiement validé (%s, réf. %s)', $payment->method->getLabel(), $payment->provider_reference ?? '—'));
+
+        return $order->refresh();
+    }
+
+    /** Transaction introuvable sur le relevé : le paiement échoue, le client devra payer à nouveau ou à la livraison. */
+    public function rejectPayment(Order $order, string $reason, ?User $actor = null): Order
+    {
+        $payment = $this->pendingPayment($order);
+
+        DB::transaction(function () use ($order, $payment) {
+            $payment->update(['status' => PaymentStatus::Echoue]);
+            $order->update(['payment_status' => PaymentStatus::Echoue]);
+            $this->syncAmountToCollect($order);
+        });
+
+        PaymentRejected::dispatch($order, $reason);
+        $this->log($order, $actor, 'Paiement rejeté : '.$reason);
+
+        return $order->refresh();
+    }
+
+    private function pendingPayment(Order $order): Payment
+    {
+        $payment = $order->payments()->whereIn('status', [PaymentStatus::EnAttente, PaymentStatus::EnVerification])->latest()->first();
+
+        if ($payment === null) {
+            throw new WorkflowException('Aucun paiement en attente de validation pour cette commande.');
+        }
+
+        return $payment;
+    }
+
     /* ===================== Montants ===================== */
 
     /**
@@ -225,6 +281,14 @@ class OrderWorkflow
     }
 
     /* ===================== Outils internes ===================== */
+
+    /** Rend à la vente flash les quantités d'articles qui ne seront pas vendus. */
+    private function releaseFlashStock(Collection $items): void
+    {
+        foreach ($items->whereNotNull('flash_sale_id') as $item) {
+            FlashSale::whereKey($item->flash_sale_id)->where('sold', '>=', $item->quantity)->decrement('sold', $item->quantity);
+        }
+    }
 
     private function transition(SubOrder $sub, ?User $actor, string $what, callable $change): SubOrder
     {
