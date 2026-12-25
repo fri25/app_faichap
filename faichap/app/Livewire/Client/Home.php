@@ -8,6 +8,8 @@ use App\Models\CuisineCategory;
 use App\Models\OrderItem;
 use App\Models\Partner;
 use App\Models\Product;
+use App\Support\DishPhoto;
+use App\Support\Sky;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
@@ -37,6 +39,45 @@ class Home extends Component
     #[Url(as: 'ouverts', except: false)]
     public bool $openOnly = false;
 
+    /** Arrêts de la planète 3D : utiles au premier affichage seulement (zone ignorée ensuite par Livewire). */
+    protected array $stops = [];
+
+    public function mount(): void
+    {
+        $this->stops = $this->tourStops($this->products()->orderBy('sort')->get());
+    }
+
+    /** Arrêts de la tournée : un plat par restaurant, restaurants ouverts d'abord. */
+    private function tourStops(Collection $products): array
+    {
+        $stops = $products->groupBy('partner_id')
+            ->map(fn (Collection $dishes) => $dishes->sortByDesc(fn (Product $p) => [$p->isOrderable(), $p->isOnFlashSale(), DishPhoto::roundFor($p) !== null, DishPhoto::forProduct($p) !== null])->first())
+            ->map(fn (Product $p) => [
+                'id' => $p->id,
+                'nom' => $p->partner->name,
+                'variante' => $p->partner_id, // même façade sur toutes les pages
+                'type' => $p->partner->type->getLabel(),
+                'toile' => $p->partner->type->awning(),
+                'plat' => $p->name,
+                'prix' => number_format($p->priceNow(), 0, ',', ' ').' F',
+                'image' => DishPhoto::plate($p),
+                'icone' => $p->cuisineCategory?->icon ?: '🍽️',
+                'url' => route('partner', $p->partner),
+                'commandable' => $p->isOrderable(),
+            ]);
+        $open = $stops->where('commandable', true);
+
+        // La ville reste peuplée la nuit, quand presque tout est fermé.
+        $city = $open->count() >= 3 ? $open : $stops->sortByDesc('commandable');
+
+        // Les types alternent : la ville montre toutes les couleurs, pas une rangée de stands rouges.
+        $rank = [];
+
+        return $city->sortBy(function (array $stop) use (&$rank) {
+            return $rank[$stop['type']] = ($rank[$stop['type']] ?? 0) + 1;
+        })->take(8)->values()->all();
+    }
+
     public function resetFilters(): void
     {
         $this->reset('search', 'category', 'type', 'openOnly');
@@ -55,7 +96,7 @@ class Home extends Component
         $browsing = $term === '' && $category === null;
 
         $partners = Partner::active()
-            ->with(['zone', 'media'])
+            ->with(['zone', 'media', 'products' => fn ($q) => $q->visible()->select('id', 'partner_id', 'name')->orderBy('sort')])
             ->when($category, fn ($q) => $q->whereHas('products', fn ($p) => $p->visible()->where('cuisine_category_id', $category->id)))
             ->when($this->type !== '', fn ($q) => $q->where('type', $this->type))
             ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q
@@ -79,12 +120,14 @@ class Home extends Component
         $flash = $browsing ? $this->flashProducts() : collect();
 
         return view('livewire.client.home', [
+            'moment' => Sky::moment(),
+            'stops' => $this->stops,
             'partners' => $partners,
             'products' => $products,
             'activeCategory' => $category,
             'browsing' => $browsing,
             'categories' => CuisineCategory::active()->with('media')->get(),
-            'types' => PartnerType::options(),
+            'types' => PartnerType::cases(),
             'flash' => $flash,
             'flashEndsAt' => $flash->min(fn (Product $p) => $p->runningFlashSale->ends_at),
             'recommended' => $browsing ? $this->recommended() : collect(),
@@ -96,7 +139,7 @@ class Home extends Component
     private function products(): Builder
     {
         return Product::visible()
-            ->with(['partner.media', 'media', 'runningFlashSale'])
+            ->with(['partner.media', 'media', 'runningFlashSale', 'cuisineCategory'])
             ->whereHas('partner', fn ($q) => $q->active());
     }
 

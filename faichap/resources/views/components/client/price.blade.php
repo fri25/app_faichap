@@ -5,5 +5,5 @@
     @if ($strike)
         <span class="text-xs text-gris line-through">{{ number_format($strike, 0, ',', ' ') }} F</span>
     @endif
-    <span @class(['font-extrabold', 'text-rouge' => $product->isOnFlashSale(), 'text-base' => $size === 'base', 'text-3xl' => $size === 'xl'])>{{ number_format($product->priceNow(), 0, ',', ' ') }} F</span>
+    <span @class(['font-extrabold text-bleu', 'text-base' => $size === 'base', 'text-3xl' => $size === 'xl'])>{{ number_format($product->priceNow(), 0, ',', ' ') }} F</span>
 </span>

@@ -1,27 +1,44 @@
 @php($fcfa = fn ($n) => number_format($n, 0, ',', ' ').' FCFA')
-<div class="mx-auto max-w-6xl px-4 pt-6">
-    <h1 class="mb-4 text-2xl font-extrabold">Mon panier</h1>
+<div>
+    <x-client.entete titre="Mon panier" scene="panier">
+        @if ($groups->isNotEmpty())
+            @php($dishes = $groups->flatten(1)->sum('qty'))
+            {{ $dishes }} article{{ $dishes > 1 ? 's' : '' }}, {{ $groups->count() }} point{{ $groups->count() > 1 ? 's' : '' }} de retrait, une seule livraison
+        @endif
+    </x-client.entete>
 
+    <div class="relative mx-auto -mt-6 max-w-6xl px-4">
     @if ($groups->isEmpty())
-        <div class="card py-10 text-center">
-            <p class="text-lg font-extrabold">Votre panier est vide</p>
+        <div class="card rounded-3xl py-10 text-center">
+            <p class="titre-carte">Votre panier est vide</p>
             <p class="mt-1 text-gris">Ajoutez des plats d’un ou plusieurs restaurants.</p>
-            <a href="{{ route('home') }}" wire:navigate class="btn-jaune mt-4">Voir les restaurants</a>
+            <a href="{{ route('home') }}" wire:navigate class="btn-jaune mt-4 rounded-full px-6 py-3">Voir les restaurants</a>
         </div>
     @else
         <form wire:submit="placeOrder" class="grid gap-4 lg:grid-cols-[1fr_380px] lg:items-start">
-            <div class="space-y-4">
-                {{-- Lignes, une carte par point de retrait --}}
+            <div>
+                @if ($groups->count() > 1)
+                    <div class="mb-4 flex items-start gap-2 rounded-2xl bg-white p-3 shadow-carte text-xs text-bleu-fonce">
+                        <x-client.icon name="truck" class="size-4" />
+                        {{ $groups->count() }} points de retrait : un seul livreur récupère tout avant de venir chez vous. Les frais ne sont jamais multipliés par le nombre de restaurants.
+                    </div>
+                @endif
+
+                {{-- Lignes : une carte par point de retrait, reliées par la route du livreur --}}
                 @foreach ($groups as $i => $lines)
                     @php($partner = $lines->first()->product->partner)
-                    <div class="card" wire:key="g-{{ $partner->id }}">
-                        <div class="mb-2 flex items-center justify-between">
-                            <a href="{{ route('partner', $partner) }}" wire:navigate class="font-extrabold hover:text-bleu">{{ $partner->name }}</a>
-                            <span class="badge bg-bleu-clair text-bleu">Retrait {{ $i + 1 }}</span>
+                    <div wire:key="g-{{ $partner->id }}">
+                    <div class="card rounded-3xl">
+                        <div class="mb-2 flex items-center gap-3">
+                            <span class="numero" aria-hidden="true">{{ $i + 1 }}</span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-gris">Retrait {{ $i + 1 }}</p>
+                                <a href="{{ route('partner', $partner) }}" wire:navigate class="titre-carte block truncate hover:text-bleu">{{ $partner->name }}</a>
+                            </div>
                         </div>
                         @foreach ($lines as $line)
                             <div class="flex items-center gap-3 border-t border-ligne py-2.5" wire:key="l-{{ $line->product->id }}">
-                                <x-client.product-image :product="$line->product" class="size-14 shrink-0 rounded-xl" />
+                                <x-client.product-image :product="$line->product" class="size-14 shrink-0 rounded-full ring-4 ring-fond" />
                                 <div class="min-w-0 flex-1">
                                     <p class="text-sm font-bold">{{ $line->product->name }}</p>
                                     <p class="text-xs text-gris">{{ number_format($line->unitPrice(), 0, ',', ' ') }} F</p>
@@ -32,26 +49,21 @@
                                         <p class="text-xs font-bold text-rouge">Plus disponible — retirez-le pour commander</p>
                                     @endunless
                                 </div>
-                                <div class="flex items-center rounded-xl border border-ligne">
-                                    <button type="button" wire:click="decrement({{ $line->product->id }})" class="grid size-9 place-items-center" aria-label="Moins"><x-client.icon name="minus" class="size-4" /></button>
-                                    <span class="w-6 text-center text-sm font-extrabold">{{ $line->qty }}</span>
-                                    <button type="button" wire:click="increment({{ $line->product->id }})" class="grid size-9 place-items-center" aria-label="Plus"><x-client.icon name="plus" class="size-4" /></button>
+                                <div class="flex items-center rounded-full bg-fond">
+                                    <button type="button" wire:click="decrement({{ $line->product->id }})" class="grid size-10 cursor-pointer place-items-center" aria-label="Moins : {{ $line->product->name }}"><x-client.icon name="minus" class="size-4" /></button>
+                                    <span class="w-5 text-center text-sm font-extrabold tabular-nums">{{ $line->qty }}</span>
+                                    <button type="button" wire:click="increment({{ $line->product->id }})" class="grid size-10 cursor-pointer place-items-center" aria-label="Plus : {{ $line->product->name }}"><x-client.icon name="plus" class="size-4" /></button>
                                 </div>
                             </div>
                         @endforeach
                     </div>
+                    <div class="troncon" aria-hidden="true"></div>
+                    </div>
                 @endforeach
 
-                @if ($groups->count() > 1)
-                    <div class="flex items-start gap-2 rounded-xl bg-bleu-clair p-3 text-xs text-bleu-fonce">
-                        <x-client.icon name="layers" class="size-4" />
-                        {{ $groups->count() }} points de retrait : un seul livreur récupère tout avant de venir chez vous. Les frais ne sont jamais multipliés par le nombre de restaurants.
-                    </div>
-                @endif
-
-                {{-- 1. Identité --}}
-                <div class="card">
-                    <h2 class="mb-3 font-extrabold">1. Qui commande ?</h2>
+                {{-- Identité --}}
+                <div class="card rounded-3xl">
+                    <h2 class="titre-carte mb-3 flex items-center gap-3"><span class="numero numero-bleu"><x-client.icon name="user" class="size-4" /></span>Qui commande ?</h2>
                     @guest
                         <p class="mb-3 text-xs text-gris">Pas besoin de compte : nom et téléphone suffisent. <a href="{{ route('login') }}" wire:navigate class="font-bold text-bleu">Se connecter</a> pour retrouver ses adresses.</p>
                     @endguest
@@ -69,9 +81,10 @@
                     </div>
                 </div>
 
-                {{-- 2. Adresse --}}
-                <div class="card" x-data="{ locating: false }">
-                    <h2 class="mb-3 font-extrabold">2. Où livrer ?</h2>
+                {{-- Adresse --}}
+                <div class="troncon" aria-hidden="true"></div>
+                <div class="card rounded-3xl" x-data="{ locating: false }">
+                    <h2 class="titre-carte mb-3 flex items-center gap-3"><span class="numero numero-bleu"><x-client.icon name="home" class="size-4" /></span>Où livrer ?</h2>
                     @if ($addresses->isNotEmpty())
                         <label class="label" for="addr">Mes adresses</label>
                         <select id="addr" wire:model.live="addressId" class="input mb-3">
@@ -110,7 +123,7 @@
                         @else
                             <button type="button" class="font-bold text-bleu" :disabled="locating"
                                     @click="locating = true; navigator.geolocation?.getCurrentPosition(p => { $wire.setPosition(p.coords.latitude, p.coords.longitude); locating = false }, () => { locating = false; $dispatch('toast', { text: 'Position non autorisée' }) })">
-                                <span x-text="locating ? 'Localisation…' : '📍 Partager ma position GPS (facultatif)'"></span>
+                                <span class="flex min-h-9 cursor-pointer items-center gap-1.5"><x-client.icon name="pin" class="size-4" /><span x-text="locating ? 'Localisation…' : 'Partager ma position GPS (facultatif)'"></span></span>
                             </button>
                         @endif
                     </div>
@@ -124,9 +137,10 @@
 
             {{-- Récapitulatif et paiement --}}
             <div class="space-y-4 lg:sticky lg:top-20">
-                <div class="card">
-                    <h2 class="mb-2 font-extrabold">Récapitulatif</h2>
-                    <dl class="space-y-1.5 text-sm">
+                <div class="ticket">
+                    <h2 class="titre-carte">Récapitulatif</h2>
+                    <hr>
+                    <dl class="space-y-1.5 text-sm tabular-nums">
                         <div class="flex justify-between"><dt>Produits</dt><dd class="font-bold">{{ $fcfa($summary['products']) }}</dd></div>
                         <div class="flex justify-between text-gris"><dt>Livraison de base</dt><dd>{{ $fcfa($summary['fee']['base']) }}</dd></div>
                         @if ($summary['fee']['extra_pickups'])
@@ -136,15 +150,15 @@
                             <div class="flex justify-between text-gris"><dt>Supplément de quartier</dt><dd>{{ $fcfa($summary['fee']['zone']) }}</dd></div>
                         @endif
                         <div class="flex justify-between"><dt>Frais de livraison</dt><dd class="font-bold">{{ $fcfa($summary['fee']['total']) }}</dd></div>
-                        <div class="flex justify-between border-t border-ligne pt-2 text-base font-extrabold"><dt>Total à payer</dt><dd>{{ $fcfa($summary['total']) }}</dd></div>
+                        <div class="flex justify-between border-t-2 border-dashed border-ligne pt-3 text-xl font-extrabold"><dt>Total à payer</dt><dd>{{ $fcfa($summary['total']) }}</dd></div>
                     </dl>
                 </div>
 
-                <div class="card">
-                    <h2 class="mb-3 font-extrabold">3. Paiement</h2>
+                <div class="card rounded-3xl">
+                    <h2 class="titre-carte mb-3 flex items-center gap-3"><span class="numero numero-bleu"><x-client.icon name="lock" class="size-4" /></span>Paiement</h2>
                     <div class="space-y-2">
                         @foreach ($methods as $value => $label)
-                            <label @class(['flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm font-bold', 'border-bleu bg-bleu-clair' => $paymentMethod === $value, 'border-ligne' => $paymentMethod !== $value])>
+                            <label @class(['flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-3.5 text-sm font-bold', 'border-bleu bg-bleu-clair' => $paymentMethod === $value, 'border-ligne' => $paymentMethod !== $value])>
                                 <input type="radio" wire:model.live="paymentMethod" value="{{ $value }}" class="accent-bleu"> {{ $label }}
                             </label>
                         @endforeach
@@ -165,7 +179,7 @@
                         <p class="mt-3 rounded-xl bg-rouge-clair p-3 text-sm font-bold text-rouge">{{ $message }}</p>
                     @enderror
 
-                    <button type="submit" class="btn-jaune mt-4 w-full py-3 text-base" @disabled($summary['unavailable'] > 0) wire:loading.attr="disabled" wire:target="placeOrder">
+                    <button type="submit" class="btn-jaune mt-4 w-full rounded-full py-4 text-base" @disabled($summary['unavailable'] > 0) wire:loading.attr="disabled" wire:target="placeOrder">
                         <span wire:loading.remove wire:target="placeOrder">Commander · {{ $fcfa($summary['total']) }}</span>
                         <span wire:loading wire:target="placeOrder">Envoi de la commande…</span>
                     </button>
@@ -173,4 +187,5 @@
             </div>
         </form>
     @endif
+    </div>
 </div>

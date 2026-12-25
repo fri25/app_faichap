@@ -16,6 +16,7 @@ use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Vite;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -39,6 +40,7 @@ class PartenairePanelProvider extends PanelProvider
             ->databaseNotifications()
             ->databaseNotificationsPolling('15s')
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.partner-alerts'))
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => app(Vite::class)('resources/js/partage.js')) // fenêtre « Partager » des plats
             ->discoverResources(in: app_path('Filament/Partenaire/Resources'), for: 'App\Filament\Partenaire\Resources')
             ->discoverPages(in: app_path('Filament/Partenaire/Pages'), for: 'App\Filament\Partenaire\Pages')
             ->pages([

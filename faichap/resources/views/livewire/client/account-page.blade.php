@@ -1,14 +1,8 @@
-<div class="mx-auto max-w-3xl px-4 pt-6">
-    <div class="card flex items-center gap-3">
-        <div class="grid size-12 place-items-center rounded-full bg-bleu-clair text-bleu"><x-client.icon name="user" class="size-6" /></div>
-        <div class="min-w-0 flex-1">
-            <h1 class="text-lg font-extrabold">{{ auth()->user()->name }}</h1>
-            <p class="text-xs text-gris">{{ \App\Support\Phone::format(auth()->user()->phone) }}</p>
-        </div>
-        <button wire:click="logout" class="btn-ghost">Déconnexion</button>
-    </div>
+<div>
+    <x-client.entete :titre="'Bonjour '.\Illuminate\Support\Str::before(auth()->user()->name, ' ')" scene="maison" largeur="max-w-3xl">{{ \App\Support\Phone::format(auth()->user()->phone) }}</x-client.entete>
 
-    <div class="mt-4 flex gap-2">
+    <div class="relative mx-auto -mt-6 max-w-3xl px-4">
+    <div class="card flex items-center gap-2 rounded-full p-2">
         @foreach (['profil' => 'Profil', 'adresses' => 'Adresses'] as $key => $label)
             <button wire:click="$set('tab', '{{ $key }}')" @class(['chip', 'chip-on' => $tab === $key])>{{ $label }}</button>
         @endforeach
@@ -16,7 +10,7 @@
     </div>
 
     @if ($tab === 'profil')
-        <form wire:submit="saveProfile" class="card mt-4 space-y-4">
+        <form wire:submit="saveProfile" class="card mt-4 space-y-4 rounded-3xl p-5">
             <div class="grid gap-3 sm:grid-cols-2">
                 <div>
                     <label class="label" for="name">Nom</label>
@@ -64,12 +58,12 @@
                 <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" wire:model="notifySms" class="size-4 accent-bleu"> SMS (si WhatsApp est désactivé ou ne passe pas)</label>
                 <p class="mt-1 text-xs text-gris">Sans aucun des deux, suivez vos commandes depuis « Mes commandes ».</p>
             </div>
-            <button class="btn-primary">Enregistrer</button>
+            <button class="btn-primary w-full rounded-full py-3.5 sm:w-auto sm:px-8">Enregistrer</button>
         </form>
     @else
         <div class="mt-4 space-y-3">
             @forelse ($addresses as $address)
-                <div class="card flex items-center justify-between gap-3" wire:key="a-{{ $address->id }}">
+                <div class="card flex items-center justify-between gap-3 rounded-3xl" wire:key="a-{{ $address->id }}">
                     <div>
                         <p class="font-bold">{{ $address->label }} @if ($address->is_default)<span class="badge bg-vert-clair text-vert">Par défaut</span>@endif</p>
                         <p class="text-sm text-gris">{{ $address->zone?->name }}{{ $address->landmark ? ' — '.$address->landmark : '' }}{{ $address->details ? ' · '.$address->details : '' }}</p>
@@ -82,11 +76,11 @@
                     </div>
                 </div>
             @empty
-                <div class="card text-center text-gris">Aucune adresse enregistrée.</div>
+                <div class="card rounded-3xl text-center text-gris">Aucune adresse enregistrée.</div>
             @endforelse
 
-            <form wire:submit="addAddress" class="card grid gap-3 sm:grid-cols-2">
-                <h2 class="font-extrabold sm:col-span-2">Ajouter une adresse</h2>
+            <form wire:submit="addAddress" class="card grid gap-3 rounded-3xl p-5 sm:grid-cols-2">
+                <h2 class="titre-carte sm:col-span-2">Ajouter une adresse</h2>
                 <div><label class="label" for="al">Nom</label><input id="al" wire:model="addrLabel" class="input"></div>
                 <div>
                     <label class="label" for="az">Quartier</label>
@@ -99,8 +93,11 @@
                     @error('addrLandmark') <p class="mt-1 text-xs text-rouge">{{ $message }}</p> @enderror
                 </div>
                 <div><label class="label" for="ad">Indication complémentaire</label><input id="ad" wire:model="addrDetails" class="input"></div>
-                <button class="btn-jaune sm:col-span-2">Enregistrer l’adresse</button>
+                <button class="btn-jaune rounded-full py-3.5 sm:col-span-2">Enregistrer l’adresse</button>
             </form>
         </div>
     @endif
+
+    <button type="button" wire:click="logout" class="mx-auto mt-6 block min-h-11 cursor-pointer px-4 text-sm font-bold text-gris hover:text-rouge">Déconnexion</button>
+    </div>
 </div>

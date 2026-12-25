@@ -1,7 +1,7 @@
 # FaiChap Livraison — Stack technique
 
 > **Document de référence technique** — basé sur le cahier des charges fonctionnel du 29 novembre 2026
-> **Version :** 1.4 — 17 décembre 2026 (accueil façon maquette : catégories, ventes flash, recommandations et deals en phase 1)
+> **Version :** 1.6 — 25 décembre 2026 (couleur des stands selon le type de partenaire)
 > **Statut :** proposition (le choix du prestataire de paiement reste à valider)
 
 ---
@@ -47,6 +47,7 @@ Une **application monolithique Laravel**, avec une **base de données MySQL cent
 | Admin & partenaires | **Filament** | Tableaux de bord, CRUD, filtres, exports |
 | Client & livreur | **Blade + Livewire + Alpine.js** | Interfaces légères et réactives |
 | CSS | **Tailwind CSS** | Design responsive mobile-first |
+| Scènes 3D (client) | **Three.js** | Accueil, page restaurant et suivi ; chargé uniquement sur ces pages (section 4.10) |
 | PWA | Manifest + Service Worker (ex. `vite-plugin-pwa`) | Installation sur téléphone, cache hors ligne partiel |
 | Build | **Vite** | Compilation des assets |
 
@@ -166,7 +167,7 @@ Table séparée `product_price_history` : chaque modification de prix est horoda
 |---|---|
 | `users` | Tous les utilisateurs (rôles via Spatie) |
 | `customer_profiles` | Données complémentaires des clients : second numéro joignable (WhatsApp ou proche), préférences alimentaires (ex. peu piquant, sans porc, végétarien), instructions de livraison habituelles (pré-remplies à chaque commande) |
-| `partners` | Restaurants et commerces (coordonnées privées visibles par l'admin uniquement). `type` : `restaurant` / `commerce`. `status` : `en_validation` (demande d'adhésion) → `actif` → `suspendu` |
+| `partners` | Restaurants et commerces (coordonnées privées visibles par l'admin uniquement). `type` : `restaurant` / `patisserie` / `boissons` / `commerce` (donne la couleur du stand, section 4.10). `status` : `en_validation` (demande d'adhésion) → `actif` → `suspendu` |
 | `products` / `product_categories` | Catalogue, statut `disponible / indisponible / masqué` |
 | `product_schedules` | Programmation des menus par jour et par horaire |
 | `addresses` | Quartier, repère, indication, téléphone, GPS facultatif |
@@ -225,8 +226,13 @@ Table séparée `product_price_history` : chaque modification de prix est horoda
 ### 4.5 Cartes de partage 9:16
 - Génération côté serveur (1080×1920) avec Intervention Image : photo, nom du plat, restaurant, prix public, logo, appel à commander, lien.
 - Mise en cache de l'image, régénérée si le produit change.
-- Partage via l'**API Web Share** du navigateur (envoi direct du fichier vers WhatsApp Statut, Instagram Stories, Facebook), avec téléchargement en solution de repli.
-- Balises Open Graph sur chaque page produit pour de beaux aperçus de liens.
+- **La carte part toujours avec le lien du plat**, qui ouvre sa page pour commander :
+  - Android : carte jointe et lien en légende, via l'**API Web Share** (carte préparée avant le clic).
+  - iPhone et ordinateur : ouverture de WhatsApp avec le lien, dont l'aperçu affiche une carte horizontale (1200×630, moins de 300 Ko, balises Open Graph). Image et texte joints n'y sont pas transmis ensemble de façon fiable.
+  - Autres réseaux, stories et statuts : « Garder l'image » et « Copier le lien ».
+- Même partage, avec le même message, à trois endroits : la page du plat, l'espace partenaire et l'admin (bouton « Partager » du catalogue et de la fiche du plat). Un plat masqué ou un partenaire inactif ne se partage pas.
+- Sans photo du restaurant, la carte reprend l'illustration de la page du plat, avec la mention « Photo d'illustration ».
+- Le partage exige un site public en **HTTPS** : en local, WhatsApp ne peut pas afficher l'aperçu.
 
 ### 4.6 Notifications
 
@@ -285,6 +291,13 @@ Table séparée `product_price_history` : chaque modification de prix est horoda
 
 ### 4.9 Suivi financier
 Le module financier distingue : sommes encaissées, recettes produits, montants dus aux partenaires, marges FaiChap, frais de livraison, rémunération des livreurs, **frais des prestataires de paiement** et **remboursements**. Exports Excel et PDF.
+
+### 4.10 Univers 3D de l'espace client
+- Une petite planète « Natitingou », commune à trois scènes : **la tournée** (accueil), **la devanture** et son manège de plats (page restaurant), **le suivi de commande**. Le ciel suit l'heure locale (jour, crépuscule, nuit).
+- **La couleur du stand indique le type de partenaire** (auvent rayé avec du blanc, enseigne, fond des cartes sans photo) : restaurant = rouge, pâtisserie = bleu, boissons = orange, commerce = vert. Le type se règle dans l'admin (fiche partenaire) ; couleurs définies une seule fois dans `PartnerType::awning()`. Les filtres de l'accueil servent de légende et le type est aussi écrit, pour ne pas dépendre de la seule couleur.
+- Le suivi rejoue uniquement les étapes enregistrées (préparation, retrait, départ, livraison) : ce n'est pas une position GPS (prévue en phase 2) et aucune adresse n'y figure.
+- Les autres pages (plat, panier, commandes, compte, connexion, conditions) utilisent des images légères rendues depuis ces scènes (`public/images/entetes`).
+- Appareils modestes : qualité réduite automatiquement, image fixe si la 3D n'est pas disponible ou si l'économie de données est active, animations coupées si le téléphone le demande, bouton pause.
 
 ---
 

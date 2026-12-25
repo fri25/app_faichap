@@ -1,4 +1,4 @@
-<a href="{{ route('cart') }}" wire:navigate class="relative flex items-center gap-1.5 rounded-xl bg-jaune px-3 py-2 text-sm font-extrabold text-encre">
+<a href="{{ route('cart') }}" wire:navigate data-panier class="relative flex items-center gap-1.5 rounded-full bg-jaune px-3 py-2 text-sm font-extrabold text-encre">
     <x-client.icon name="cart" class="size-4" />
     <span class="hidden sm:inline">Panier</span>
     @if ($count)

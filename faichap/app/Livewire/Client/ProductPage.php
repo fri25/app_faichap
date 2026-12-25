@@ -7,11 +7,14 @@ use App\Enums\ProductStatus;
 use App\Livewire\Client\Concerns\AddsToCart;
 use App\Models\Partner;
 use App\Models\Product;
+use App\Support\DishPhoto;
+use App\Support\DishShare;
+use App\Support\Sky;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * Page d'un produit : lien partageable, aperçu Open Graph (la carte 9:16 sert d'image),
+ * Page d'un produit : lien partageable avec son aperçu (Open Graph),
  * ajout au panier et partage vers WhatsApp Statut, Instagram, Facebook (section 4.5).
  */
 #[Layout('layouts.client')]
@@ -43,14 +46,16 @@ class ProductPage extends Component
     public function render()
     {
         $this->product->loadMissing('runningFlashSale');
-        $price = number_format($this->product->priceNow(), 0, ',', ' ').' FCFA';
 
         return view('livewire.client.product-page', [
             'orderable' => $this->product->isOrderable(),
-            'cardUrl' => route('product.card', [$this->partner, $this->product]),
-            'pageUrl' => route('product', [$this->partner, $this->product]),
-            'shareText' => "{$this->product->name} chez {$this->partner->name} — {$price}. Commandez sur FaiChap :",
-            'price' => $price,
+            'closed' => $this->product->status === ProductStatus::Disponible && ! $this->partner->isOpenNow(),
+            'share' => DishShare::for($this->product),
+            'moment' => Sky::moment(),
+            'illustrated' => ! $this->product->hasMedia('photo') && DishPhoto::forProduct($this->product) !== null,
+            'others' => $this->partner->products()->visible()->whereKeyNot($this->product->id)
+                ->with(['media', 'partner', 'runningFlashSale', 'cuisineCategory'])->orderBy('sort')->get()
+                ->filter->isOrderable()->take(8)->values(),
         ])->title($this->product->name.' — '.$this->partner->name);
     }
 }

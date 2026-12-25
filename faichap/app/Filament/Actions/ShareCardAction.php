@@ -3,17 +3,23 @@
 namespace App\Filament\Actions;
 
 use App\Models\Product;
+use App\Support\DishShare;
 use Filament\Actions\Action;
+use Filament\Support\Enums\Width;
 
-/** Ouvre la carte de partage 9:16 d'un produit (à poster en statut WhatsApp, stories…). */
+/** Partage d'un plat depuis l'espace partenaire ou l'admin : la carte 9:16 avec le lien pour commander. */
 final class ShareCardAction
 {
     public static function make(): Action
     {
         return Action::make('shareCard')
-            ->label('Carte de partage')->icon('heroicon-o-photo')->color('gray')
-            ->visible(fn (Product $record) => $record->status->value !== 'masque' && $record->partner?->status->value === 'actif')
-            ->url(fn (Product $record) => route('product.card', [$record->partner, $record]).'?telecharger=1')
-            ->openUrlInNewTab();
+            ->label('Partager')->icon('heroicon-o-share')->color('gray')
+            ->visible(fn (Product $record) => DishShare::possible($record))
+            ->modalHeading(fn (Product $record) => 'Partager « '.$record->name.' »')
+            ->modalDescription('La carte part avec le lien du plat : un clic, et le client arrive dessus pour commander.')
+            ->modalWidth(Width::Large)
+            ->modalContent(fn (Product $record) => view('filament.partage-plat', ['share' => DishShare::for($record), 'product' => $record]))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Fermer');
     }
 }

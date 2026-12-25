@@ -59,6 +59,36 @@ class CourierSpaceTest extends TestCase
         $this->actingAs($inactive->user)->get('/livreur')->assertForbidden();
     }
 
+    public function test_an_open_tour_page_returns_to_login_when_the_session_is_no_longer_a_courier(): void
+    {
+        $koffi = $this->courierNamed('Koffi A.');
+        $html = $this->actingAs($koffi->user)->get('/livreur')->assertOk()->getContent();
+        preg_match_all('/wire:snapshot="([^"]+)"/', $html, $matches);
+        $snapshot = collect($matches[1])->map(fn ($s) => html_entity_decode($s, ENT_QUOTES))
+            ->first(fn ($s) => json_decode($s, true)['memo']['path'] === 'livreur' && array_key_exists('proposedCount', json_decode($s, true)['data']));
+        $this->assertNotNull($snapshot);
+
+        $refresh = function () use ($snapshot) {
+            // Chaque requête réelle démarre avec un état Livewire vierge.
+            app('livewire')->flushState();
+
+            return $this->withHeaders(['X-Livewire' => '1'])->postJson(app('livewire')->getUpdateUri(), [
+                'components' => [['snapshot' => $snapshot, 'updates' => [], 'calls' => [['method' => '$refresh', 'params' => [], 'metadata' => []]]]],
+            ]);
+        };
+
+        $refresh()->assertOk();
+
+        // Un administrateur se connecte dans un autre onglet du même navigateur.
+        $this->actingAs(User::where('phone', '0190000000')->first());
+        $refresh()->assertRedirect(route('livreur.login'));
+
+        // Livreur désactivé pendant que sa page est ouverte.
+        $koffi->update(['is_active' => false]);
+        $this->actingAs($koffi->user->fresh());
+        $refresh()->assertRedirect(route('livreur.login'));
+    }
+
     public function test_courier_logs_in_with_a_code_but_unknown_numbers_get_nothing(): void
     {
         $sent = [];

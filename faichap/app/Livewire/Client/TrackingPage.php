@@ -5,10 +5,14 @@ namespace App\Livewire\Client;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Exceptions\WorkflowException;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Models\TrackingLink;
 use App\Payments\ManualMobileMoneyGateway;
 use App\Payments\PaymentManager;
+use App\Support\Sky;
+use App\Support\TrackingScene;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -37,7 +41,7 @@ class TrackingPage extends Component
 
     private function link(): TrackingLink
     {
-        return TrackingLink::with(['order.subOrders.partner', 'order.subOrders.items', 'order.delivery.courier.user', 'order.payments', 'delivery.stops'])
+        return TrackingLink::with(['order.subOrders.partner', 'order.subOrders.items.product.media', 'order.subOrders.items.product.cuisineCategory', 'order.delivery.courier.user', 'order.payments', 'delivery.stops', 'delivery.courier.user'])
             ->where('token', $this->token)
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->firstOrFail();
@@ -82,15 +86,35 @@ class TrackingPage extends Component
         $steps = collect(OrderStatus::cases())->reject(fn ($s) => in_array($s, [OrderStatus::Annulee, OrderStatus::Recue], true))->values();
         $payment = $order?->payments->sortByDesc('id')->first();
 
+        $delivery = $link->delivery ?? $order?->delivery;
+        $paymentOpen = $order && ! in_array($order->payment_status, [PaymentStatus::Reussi, PaymentStatus::Rembourse], true) && $order->status !== OrderStatus::Annulee;
+
         return view('livewire.client.tracking-page', [
             'order' => $order,
-            'delivery' => $link->delivery ?? $order?->delivery,
+            'delivery' => $delivery,
+            'scene' => $order ? TrackingScene::forOrder($order) : ($delivery ? TrackingScene::forDelivery($delivery) : null),
+            'moment' => Sky::moment(),
+            'times' => $order ? $this->times($order) : [],
+            'paymentOpen' => $paymentOpen,
             'steps' => $steps,
             'current' => $order ? $steps->search($order->status) : null,
             'payment' => $payment,
             'instructions' => $order?->payment_method ? app(PaymentManager::class)->for($order->payment_method)->instructions($order, $payment) : null,
             'eta' => $order ? $this->eta($order) : null,
         ]);
+    }
+
+    /** Heure réelle des étapes connues. @return array<string, ?Carbon> */
+    private function times(Order $order): array
+    {
+        return [
+            OrderStatus::EnAttente->value => $order->created_at,
+            OrderStatus::Confirmee->value => $order->confirmed_at,
+            OrderStatus::LivreurAffecte->value => $order->delivery?->assigned_at,
+            OrderStatus::ProduitsRecuperes->value => $order->subOrders->max('picked_up_at'),
+            OrderStatus::EnLivraison->value => $order->delivery?->departed_at,
+            OrderStatus::Terminee->value => $order->delivered_at,
+        ];
     }
 
     /** Estimation grossière : préparation la plus longue + 15 min de trajet. */

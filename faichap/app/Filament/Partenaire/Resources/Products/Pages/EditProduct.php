@@ -2,6 +2,7 @@
 
 namespace App\Filament\Partenaire\Resources\Products\Pages;
 
+use App\Filament\Actions\ShareCardAction;
 use App\Filament\Partenaire\Resources\Products\ProductResource;
 use Filament\Resources\Pages\EditRecord;
 
@@ -9,6 +10,12 @@ use Filament\Resources\Pages\EditRecord;
 class EditProduct extends EditRecord
 {
     protected static string $resource = ProductResource::class;
+
+    /** Sur téléphone, le bouton du tableau est hors de l'écran : on le retrouve en haut de la fiche. */
+    protected function getHeaderActions(): array
+    {
+        return [ShareCardAction::make()];
+    }
 
     /** Seuls les champs autorisés sont enregistrés, quoi qu'envoie le navigateur. */
     protected function mutateFormDataBeforeSave(array $data): array

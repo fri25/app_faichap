@@ -24,7 +24,8 @@ class PartnerForm
                 TextInput::make('name')->label('Nom commercial')->required()->live(onBlur: true)
                     ->afterStateUpdated(fn ($state, callable $set, string $operation) => $operation === 'create' ? $set('slug', Str::slug($state)) : null),
                 TextInput::make('slug')->label('Adresse de la vitrine')->prefix('faichap.bj/')->required()->unique(ignoreRecord: true),
-                Select::make('type')->label('Type')->options(PartnerType::class)->required()->default(PartnerType::Restaurant),
+                Select::make('type')->label('Type')->options(PartnerType::class)->required()->default(PartnerType::Restaurant)
+                    ->helperText('Couleur du stand sur le site — restaurant : rouge, pâtisserie : bleu, boissons : orange, commerce : vert.'),
                 TextInput::make('category')->label('Catégorie d’activité')->placeholder('Ex. Chawarma & grillades'),
                 Textarea::make('description')->label('Présentation')->rows(3)->columnSpanFull(),
             ]),

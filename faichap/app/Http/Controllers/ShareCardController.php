@@ -10,14 +10,14 @@ use App\Services\ShareCardGenerator;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/** Sert la carte de partage 9:16 d'un produit (affichage, aperçu Open Graph ou téléchargement). */
+/** Sert la carte de partage 9:16 d'un plat (affichage ou téléchargement) et l'aperçu horizontal de son lien. */
 class ShareCardController extends Controller
 {
-    public function __invoke(Request $request, Partner $partner, Product $product, ShareCardGenerator $cards): BinaryFileResponse
+    public function __invoke(Request $request, Partner $partner, Product $product, ShareCardGenerator $cards, string $format = 'carte'): BinaryFileResponse
     {
         abort_unless($partner->status === PartnerStatus::Actif && $product->status !== ProductStatus::Masque, 404);
 
-        $path = $cards->path($product);
+        $path = $cards->path($product, $format);
         $headers = [
             'Content-Type' => 'image/jpeg',
             'Cache-Control' => 'public, max-age=86400',

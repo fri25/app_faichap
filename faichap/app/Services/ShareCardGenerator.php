@@ -3,14 +3,16 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Support\DishPhoto;
 use Illuminate\Support\Facades\File;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
 use Intervention\Image\Typography\FontFactory;
 
 /**
- * Cartes de partage 9:16 (section 4.5) : 1080×1920, pour WhatsApp Statut, Instagram et Facebook Stories.
- * Contenu : logo FaiChap, photo, restaurant, nom du plat, prix public, appel à commander, lien.
+ * Cartes de partage d'un plat (section 4.5), avec logo FaiChap, photo, restaurant, nom, prix public :
+ * - « carte » 9:16 (1080×1920), envoyée comme image : WhatsApp, Statut, Instagram et Facebook Stories ;
+ * - « apercu » horizontal (1200×630), affiché par WhatsApp et Facebook au-dessus du lien du plat.
  *
  * L'image est mise en cache sur disque ; son nom contient une empreinte des données affichées,
  * elle est donc régénérée automatiquement dès que le produit (nom, prix, photo…) change.
@@ -21,8 +23,12 @@ class ShareCardGenerator
 
     public const HEIGHT = 1920;
 
+    public const PREVIEW_WIDTH = 1200;
+
+    public const PREVIEW_HEIGHT = 630;
+
     /** À incrémenter quand la mise en page change, pour régénérer toutes les cartes. */
-    private const LAYOUT_VERSION = 4;
+    private const LAYOUT_VERSION = 5;
 
     private const BLEU = '2121a3';
 
@@ -37,18 +43,19 @@ class ShareCardGenerator
         $this->manager ??= ImageManager::gd();
     }
 
-    /** Chemin du fichier JPEG de la carte, généré si besoin. */
-    public function path(Product $product): string
+    /** Chemin du fichier JPEG de la carte (ou de l'aperçu horizontal), généré si besoin. */
+    public function path(Product $product, string $format = 'carte'): string
     {
-        $path = $this->directory().DIRECTORY_SEPARATOR.$product->id.'-'.$this->fingerprint($product).'.jpg';
+        $prefix = $this->directory().DIRECTORY_SEPARATOR.($format === 'apercu' ? 'apercu-' : '').$product->id.'-';
+        $path = $prefix.$this->fingerprint($product).'.jpg';
 
         if (! is_file($path)) {
             // Supprime les anciennes versions de cette carte avant de régénérer.
-            foreach (glob($this->directory().DIRECTORY_SEPARATOR.$product->id.'-*.jpg') ?: [] as $old) {
+            foreach (glob($prefix.'*.jpg') ?: [] as $old) {
                 @unlink($old);
             }
             File::ensureDirectoryExists($this->directory());
-            file_put_contents($path, $this->render($product));
+            file_put_contents($path, $format === 'apercu' ? $this->renderPreview($product) : $this->render($product));
         }
 
         return $path;
@@ -68,7 +75,7 @@ class ShareCardGenerator
             $product->partner->name,
             $product->partner->slug,
             $product->slug,
-            $photo ? $photo->id.'@'.$photo->updated_at?->timestamp : '-',
+            $photo ? $photo->id.'@'.$photo->updated_at?->timestamp : (DishPhoto::forProduct($product, true) ?? '-'),
             $logo ? $logo->id.'@'.$logo->updated_at?->timestamp : '-',
             config('app.url'),
         ])), 0, 12);
@@ -87,7 +94,7 @@ class ShareCardGenerator
         $card->place($logo, 'top', 0, 110);
 
         // Photo du plat (ou visuel de remplacement), coins arrondis.
-        $card->place($this->photo($product, 920), 'top-left', 80, 290);
+        $card->place($this->rounded($this->photo($product, 920), 56, self::BLEU), 'top-left', 80, 290);
 
         // Logo du restaurant (s'il existe), en bas à gauche de la photo, sur fond blanc.
         $logo = $product->partner->getFirstMedia('logo');
@@ -124,24 +131,68 @@ class ShareCardGenerator
         return (string) $card->toJpeg(quality: 88);
     }
 
+    /** Aperçu du lien : photo à gauche, plat et prix à droite. Léger (< 300 Ko), sinon WhatsApp l'ignore. */
+    public function renderPreview(Product $product): string
+    {
+        $product->loadMissing(['partner.media', 'media']);
+        $card = $this->manager->create(self::PREVIEW_WIDTH, self::PREVIEW_HEIGHT)->fill(self::BLEU);
+        $card->place($this->photo($product, self::PREVIEW_HEIGHT), 'top-left', 0, 0);
+
+        $left = self::PREVIEW_HEIGHT + 45;
+        $width = self::PREVIEW_WIDTH - $left - 40;
+        $card->place($this->manager->read(public_path('images/logo-blanc.png'))->scale(width: 220), 'top-left', $left, 48);
+
+        [$size, $partner] = $this->fit($product->partner->name, $this->font('Medium'), $width, [34, 30, 26], 1);
+        $card->text($partner[0], $left, 165, fn (FontFactory $f) => $f
+            ->filename($this->font('Medium'))->size($size)->color(self::JAUNE)->align('left')->valign('top'));
+
+        [$size, $lines] = $this->fit($product->name, $this->font('ExtraBold'), $width, [68, 60, 52, 44], 3);
+        $card->text(implode("\n", $lines), $left, 215, fn (FontFactory $f) => $f
+            ->filename($this->font('ExtraBold'))->size($size)->color('ffffff')->align('left')->valign('top')->lineHeight(1.25));
+
+        $pillY = min(440, 215 + (int) (count($lines) * $size * 1.25) + 30);
+        $price = number_format($product->public_price, 0, ',', ' ').' FCFA';
+        $priceWidth = $this->textWidth($price, $this->font('ExtraBold'), 46) + 70;
+        $card->place($this->rounded($this->manager->create($priceWidth, 88)->fill(self::JAUNE), 44, self::BLEU), 'top-left', $left, $pillY);
+        $card->text($price, $left + (int) ($priceWidth / 2), $pillY + 44, fn (FontFactory $f) => $f
+            ->filename($this->font('ExtraBold'))->size(46)->color(self::ENCRE)->align('center')->valign('middle'));
+
+        $card->text('Touchez pour commander', $left, 562, fn (FontFactory $f) => $f
+            ->filename($this->font('ExtraBoldItalic'))->size(32)->color('ffffff')->align('left')->valign('top'));
+
+        return (string) $card->toJpeg(quality: 82);
+    }
+
     /* ======================= Éléments ======================= */
 
+    /** Photo carrée du plat : celle du restaurant, sinon l'illustration du même plat, sinon une assiette stylisée. */
     private function photo(Product $product, int $size): ImageInterface
     {
         $media = $product->getFirstMedia('photo');
-
         if ($media && is_file($media->getPath())) {
-            $image = $this->manager->read($media->getPath())->cover($size, $size);
-        } else {
-            // Pas encore de photo : fond clair et assiette stylisée.
-            $image = $this->manager->create($size, $size)->fill(self::JAUNE_CLAIR);
-            $center = (int) ($size / 2);
-            $image->drawEllipse($center, $center, fn ($e) => $e->size(600, 600)->background('e6e1f5'));
-            $image->drawEllipse($center, $center, fn ($e) => $e->size(440, 440)->background('ffffff'));
-            $image->drawEllipse($center, $center, fn ($e) => $e->size(400, 400)->border('e6e1f5', 6));
+            return $this->manager->read($media->getPath())->cover($size, $size);
         }
 
-        return $this->rounded($image, 56, self::BLEU);
+        $illustration = DishPhoto::forProduct($product, true);
+        if ($illustration && is_file(public_path($illustration))) {
+            $image = $this->manager->read(public_path($illustration))->cover($size, $size);
+            // Même mention que sur la page du plat.
+            $text = (int) ($size * .032);
+            $width = $this->textWidth('Photo d’illustration', $this->font('Medium'), $text) + $text * 2;
+            $image->drawRectangle($size - $width - 24, $size - $text * 2 - 24, fn ($r) => $r->size($width, $text * 2)->background('rgba(20, 20, 43, 0.7)'));
+
+            return $image->text('Photo d’illustration', $size - 24 - (int) ($width / 2), $size - 24 - $text, fn (FontFactory $f) => $f
+                ->filename($this->font('Medium'))->size($text)->color('ffffff')->align('center')->valign('middle'));
+        }
+
+        $image = $this->manager->create($size, $size)->fill(self::JAUNE_CLAIR);
+        $center = (int) ($size / 2);
+        $plate = fn (float $part) => (int) ($size * $part);
+        $image->drawEllipse($center, $center, fn ($e) => $e->size($plate(.65), $plate(.65))->background('e6e1f5'));
+        $image->drawEllipse($center, $center, fn ($e) => $e->size($plate(.48), $plate(.48))->background('ffffff'));
+        $image->drawEllipse($center, $center, fn ($e) => $e->size($plate(.435), $plate(.435))->border('e6e1f5', 6));
+
+        return $image;
     }
 
     /** Arrondit les coins en peignant l'extérieur des quarts de cercle avec la couleur du fond. */

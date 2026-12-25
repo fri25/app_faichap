@@ -81,7 +81,7 @@ class Cart
             return collect();
         }
 
-        $products = Product::with(['partner.media', 'category', 'media', 'runningFlashSale'])->whereIn('id', array_keys($raw))->get()->keyBy('id');
+        $products = Product::with(['partner.media', 'category', 'media', 'runningFlashSale', 'cuisineCategory'])->whereIn('id', array_keys($raw))->get()->keyBy('id');
 
         return collect($raw)
             ->filter(fn ($item, $id) => $products->has($id))

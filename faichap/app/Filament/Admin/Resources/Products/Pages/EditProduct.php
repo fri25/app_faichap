@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Products\Pages;
 
+use App\Filament\Actions\ShareCardAction;
 use App\Filament\Admin\Resources\Products\ProductResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -15,6 +16,7 @@ class EditProduct extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            ShareCardAction::make(),
             DeleteAction::make(),
             ForceDeleteAction::make(),
             RestoreAction::make(),

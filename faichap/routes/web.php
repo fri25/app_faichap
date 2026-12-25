@@ -20,6 +20,9 @@ Route::get('/r/{partner:slug}/{product:slug}', Client\ProductPage::class)->scope
 // Carte de partage 9:16 (section 4.5).
 Route::get('/r/{partner:slug}/{product:slug}/carte.jpg', ShareCardController::class)
     ->scopeBindings()->middleware('throttle:120,1')->name('product.card');
+// Aperçu horizontal affiché par WhatsApp et Facebook quand on envoie le lien du plat.
+Route::get('/r/{partner:slug}/{product:slug}/apercu.jpg', ShareCardController::class)
+    ->defaults('format', 'apercu')->scopeBindings()->middleware('throttle:120,1')->name('product.preview');
 Route::get('/panier', Client\CartPage::class)->name('cart');
 Route::get('/commandes', Client\OrdersPage::class)->name('orders');
 Route::get('/conditions-generales', Client\TermsPage::class)->name('terms');

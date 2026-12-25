@@ -18,6 +18,11 @@ class EnsureUserIsCourier
         }
 
         if (! $user->is_active || ! $user->courier?->is_active) {
+            // Page déjà ouverte (compte changé dans un autre onglet, livreur désactivé) : retour à la connexion.
+            if ($request->hasHeader('X-Livewire')) {
+                return redirect()->route('livreur.login');
+            }
+
             abort(403, 'Cet espace est réservé aux livreurs FaiChap actifs.');
         }
 
