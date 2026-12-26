@@ -4,31 +4,41 @@
     <div class="mx-auto max-w-6xl px-4">
         {{-- Que voulez-vous manger aujourd'hui ? --}}
         @if ($categories->isNotEmpty())
+            {{-- Bande sans fin : le groupe est répété à gauche et à droite pour remplir la largeur (demi-largeur : 576 px).
+                 Seul le groupe central, qui part du milieu, est lu par les lecteurs d'écran et accessible au clavier. --}}
+            @php($before = (int) ceil(530 / ($categories->count() * 104)))
+            @php($copies = $before + 1 + (int) ceil(630 / ($categories->count() * 104)))
             <section class="mt-4">
-                <h2 class="titre-section mb-4">Que voulez-vous manger aujourd’hui ?</h2>
-                <div class="carrousel -mx-4 px-4 pt-1">
-                    @foreach ($categories as $cat)
-                        @php($image = $cat->getFirstMediaUrl('image', 'thumb') ?: \App\Support\DishPhoto::forCategory($cat))
-                        <button type="button" wire:click="pickCategory(@js($cat->slug))" wire:key="cat-{{ $cat->id }}"
-                                aria-pressed="{{ $activeCategory?->id === $cat->id ? 'true' : 'false' }}"
-                                class="group flex w-22 shrink-0 cursor-pointer snap-start flex-col items-center text-center sm:w-24">
-                            <span @class([
-                                'soucoupe grid size-20 place-items-center overflow-hidden rounded-full border-4 bg-white text-3xl sm:size-22',
-                                'border-bleu' => $activeCategory?->id === $cat->id,
-                                'border-white group-hover:border-jaune' => $activeCategory?->id !== $cat->id,
-                            ])>
-                                @if ($image)
-                                    <img src="{{ $image }}" alt="" loading="lazy" class="size-full object-cover">
-                                @else
-                                    <span aria-hidden="true">{{ $cat->icon ?: mb_substr($cat->name, 0, 1) }}</span>
-                                @endif
-                            </span>
-                            <span class="mt-1.5 text-xs leading-tight font-extrabold">{{ $cat->name }}</span>
-                            @if ($cat->subtitle)
-                                <span class="mt-0.5 text-[10px] font-bold tracking-wide text-gris uppercase">{{ $cat->subtitle }}</span>
-                            @endif
-                        </button>
-                    @endforeach
+                <h2 class="titre-section mb-4 text-center">Que voulez-vous manger aujourd’hui ?</h2>
+                <div data-defile @class(['defile -mx-4', 'defile-fixe' => $activeCategory])>
+                    <div class="defile-piste" style="--copies: {{ $copies }}; --avant: {{ $before }}; --duree: {{ $categories->count() * 3.2 }}s">
+                        @for ($copy = 0; $copy < $copies; $copy++)
+                            <div class="defile-groupe" wire:key="cats-{{ $copy }}" @if ($copy !== $before) aria-hidden="true" @endif>
+                                @foreach ($categories as $cat)
+                                    @php($image = $cat->getFirstMediaUrl('image', 'thumb') ?: \App\Support\DishPhoto::forCategory($cat))
+                                    <button type="button" wire:click="pickCategory(@js($cat->slug))" wire:key="cat-{{ $copy }}-{{ $cat->id }}"
+                                            aria-pressed="{{ $activeCategory?->id === $cat->id ? 'true' : 'false' }}" @if ($copy !== $before) tabindex="-1" @endif
+                                            class="group flex w-22 shrink-0 cursor-pointer flex-col items-center text-center sm:w-24">
+                                        <span @class([
+                                            'soucoupe grid size-20 place-items-center overflow-hidden rounded-full border-4 bg-white text-3xl sm:size-22',
+                                            'border-bleu' => $activeCategory?->id === $cat->id,
+                                            'border-white group-hover:border-jaune' => $activeCategory?->id !== $cat->id,
+                                        ])>
+                                            @if ($image)
+                                                <img src="{{ $image }}" alt="" draggable="false" class="size-full object-cover">
+                                            @else
+                                                <span aria-hidden="true">{{ $cat->icon ?: mb_substr($cat->name, 0, 1) }}</span>
+                                            @endif
+                                        </span>
+                                        <span class="mt-1.5 text-xs leading-tight font-extrabold">{{ $cat->name }}</span>
+                                        @if ($cat->subtitle)
+                                            <span class="mt-0.5 text-[10px] font-bold tracking-wide text-gris uppercase">{{ $cat->subtitle }}</span>
+                                        @endif
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endfor
+                    </div>
                 </div>
             </section>
         @endif
@@ -107,7 +117,7 @@
             <h2 class="titre-section">{{ $browsing ? 'Tous les restaurants' : 'Restaurants concernés' }}</h2>
             <span class="shrink-0 text-sm text-gris">{{ $partners->count() }} établissement{{ $partners->count() > 1 ? 's' : '' }}</span>
         </div>
-        <div class="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div class="-mx-4 sans-barre mb-3 flex gap-2 px-4 pb-1">
             <button wire:click="$toggle('openOnly')" @class(['chip', 'chip-on' => $openOnly])>● Ouverts</button>
             {{-- Filtres et légende à la fois : chaque type a la couleur de ses stands. --}}
             @foreach ($types as $kind)

@@ -7,6 +7,7 @@ use App\Livewire\Client\CartBar;
 use App\Livewire\Client\Home;
 use App\Livewire\Client\ProductPage;
 use App\Livewire\Client\ZonePicker;
+use App\Models\CuisineCategory;
 use App\Models\DeliveryZone;
 use App\Models\Partner;
 use App\Models\Product;
@@ -112,6 +113,27 @@ class ClientDesignTest extends TestCase
         $home->assertSeeHtml('class="auvent" style="--toile: #2121a3"')->assertDontSeeHtml('class="auvent" style="--toile: #c3161c"');
         $home->set('type', 'commerce');
         $this->assertSame(['superette'], $names());
+    }
+
+    /** Catégories de l'accueil : la bande est répétée pour défiler sans fin, mais annoncée une seule fois. */
+    public function test_categories_scroll_endlessly_but_are_announced_once(): void
+    {
+        $count = CuisineCategory::active()->count();
+        $strip = function (string $url): array {
+            preg_match('/<div data-defile.*?<\/section>/s', $this->get($url)->assertOk()->getContent(), $m);
+
+            return [$m[0], substr_count($m[0], '<button'), substr_count($m[0], 'tabindex="-1"')];
+        };
+
+        [$html, $buttons, $hidden] = $strip('/');
+        $this->assertGreaterThanOrEqual(2 * $count, $buttons);
+        $this->assertSame($count, $buttons - $hidden);
+        $this->assertStringNotContainsString('defile-fixe', $html);
+        $this->assertStringContainsString('defile-fixe', $strip('/?categorie=pizza')[0]); // choix fait : la bande s'arrête
+
+        CuisineCategory::query()->whereNot('slug', 'pizza')->update(['is_active' => false]);
+        $this->assertSame(1, $strip('/')[1] - $strip('/')[2]); // une seule catégorie : la largeur reste remplie
+        $this->assertGreaterThanOrEqual(12, $strip('/')[1]);
     }
 
     /** Les partenaires enregistrés avant l'arrivée des nouveaux types sont reclassés d'après leur catégorie. */

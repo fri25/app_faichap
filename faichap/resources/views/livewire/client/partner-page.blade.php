@@ -52,7 +52,7 @@
 
         {{-- Rubriques --}}
         @if ($sections->count() > 1)
-            <div class="sticky top-[68px] z-20 -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none]">
+            <div class="sticky top-[68px] z-20 -mx-4 mt-2 sans-barre flex gap-2 px-4 py-3">
                 @foreach ($sections->keys() as $name)
                     <a href="#rubrique-{{ \Illuminate\Support\Str::slug($name) }}" class="chip shadow-carte">{{ $name }}</a>
                 @endforeach

@@ -44,12 +44,16 @@
 
 @utility btn-ajout { @apply grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-jaune text-encre transition hover:brightness-95 active:scale-90; box-shadow: 0 2px 8px rgb(254 194 0 / .5); }
 
-/* Carrousel horizontal : défilement au doigt, barre fine à la souris. */
+/* Liste qui défile sur le côté, sans barre : au doigt, au pavé tactile, ou glissée à la souris (mouvement.js). */
+@utility sans-barre {
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+    @media (hover: hover) and (pointer: fine) { user-select: none; -webkit-user-select: none; }
+}
 @utility carrousel {
-    @apply flex snap-x scroll-px-4 gap-3 overflow-x-auto pb-3;
-    scrollbar-width: thin;
-    scrollbar-color: rgb(95 96 120 / .35) transparent;
-    @media (hover: none) { scrollbar-width: none; }
+    @apply flex scroll-px-4 gap-3 pb-3 sans-barre;
+    @media (pointer: coarse) { scroll-snap-type: x proximity; } /* au doigt : les cartes s'arrêtent bien alignées */
 }
 
 @layer components {
@@ -163,6 +167,21 @@
     .ticket { position: relative; background: #fff; padding: 1.5rem 1.25rem 2rem; filter: drop-shadow(0 6px 14px rgb(20 20 60 / .12)); -webkit-mask: conic-gradient(from -45deg at 50% .5rem, #0000 90deg, #000 0) 0 0 / 1rem 51% repeat-x, conic-gradient(from 135deg at 50% calc(100% - .5rem), #0000 90deg, #000 0) 0 100% / 1rem 51% repeat-x; mask: conic-gradient(from -45deg at 50% .5rem, #0000 90deg, #000 0) 0 0 / 1rem 51% repeat-x, conic-gradient(from 135deg at 50% calc(100% - .5rem), #0000 90deg, #000 0) 0 100% / 1rem 51% repeat-x; }
     .ticket hr { margin-block: .85rem; border: 0; border-top: 2px dashed var(--color-ligne); }
 
+    .en-glisse, .en-glisse * { cursor: grabbing !important; }
+
+    /* ---------- Bande qui défile seule, sans barre (gestes : mouvement.js) ---------- */
+    .defile { overflow: hidden; padding-block: .5rem 1rem; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-mask: linear-gradient(90deg, transparent, #000 2.5rem calc(100% - 2.5rem), transparent); mask: linear-gradient(90deg, transparent, #000 2.5rem calc(100% - 2.5rem), transparent); }
+    .defile-piste { display: flex; width: max-content; margin-left: calc(50% - 2.6rem); translate: calc(var(--avant) * -100% / var(--copies)); animation: defile var(--duree) linear infinite; }
+    .defile-groupe { display: flex; gap: 1rem; padding-right: 1rem; }
+    .defile-fixe .defile-piste, .defile-tenu .defile-piste, .defile:has(:focus-visible) .defile-piste { animation-play-state: paused; }
+    @media (hover: hover) { .defile:hover .defile-piste { animation-play-state: paused; } }
+    @media (prefers-reduced-motion: reduce) {
+        .defile { -webkit-mask: none; mask: none; padding-inline: 1rem; }
+        .defile-piste { width: auto; margin-left: 0; translate: none; justify-content: center; animation: none; }
+        .defile-groupe { flex-wrap: wrap; justify-content: center; padding-right: 0; }
+        .defile-groupe[aria-hidden] { display: none; }
+    }
+
     /* ---------- Devantures : auvent rayé, rideau de fer quand c'est fermé ---------- */
     .devanture { display: block; border-radius: 0 0 1.5rem 1.5rem; background: #fff; box-shadow: var(--shadow-carte); margin-top: .75rem; }
     .auvent {
@@ -223,3 +242,5 @@
 @media (prefers-reduced-motion: reduce) {
     .cart-bar, .compteur { animation: none; }
 }
+
+@keyframes defile { to { transform: translateX(calc(-100% / var(--copies))); } }
