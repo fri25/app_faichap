@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/partage.js'],
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/partage.js', 'resources/css/filament/theme.css'],
             refresh: true,
             fonts: [
                 bunny('Epilogue', {

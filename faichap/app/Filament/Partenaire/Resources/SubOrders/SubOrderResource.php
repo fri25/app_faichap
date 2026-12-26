@@ -2,7 +2,7 @@
 
 namespace App\Filament\Partenaire\Resources\SubOrders;
 
-use App\Enums\SubOrderStatus;
+use App\Filament\Concerns\FrenchLabels;
 use App\Filament\Partenaire\Concerns\ScopedToPartner;
 use App\Filament\Partenaire\Resources\SubOrders\Pages\ListSubOrders;
 use App\Filament\Partenaire\Resources\SubOrders\Pages\ViewSubOrder;
@@ -18,11 +18,13 @@ use Filament\Tables\Table;
 /** Commandes reçues par le partenaire connecté (sa sous-commande uniquement). */
 class SubOrderResource extends Resource
 {
-    use ScopedToPartner;
+    use FrenchLabels, ScopedToPartner;
 
     protected static ?string $model = SubOrder::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;
+
+    protected static ?string $navigationLabel = 'Commandes';
 
     protected static ?string $modelLabel = 'commande';
 
@@ -32,7 +34,7 @@ class SubOrderResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $pending = static::getEloquentQuery()->where('status', SubOrderStatus::EnAttente)->count();
+        $pending = static::getEloquentQuery()->awaitingAnswer()->count();
 
         return $pending ? (string) $pending : null;
     }

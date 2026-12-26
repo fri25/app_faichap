@@ -10,6 +10,11 @@ class ViewSubOrder extends ViewRecord
 {
     protected static string $resource = SubOrderResource::class;
 
+    public function getTitle(): string
+    {
+        return 'Commande '.$this->getRecord()->order->reference;
+    }
+
     protected function getHeaderActions(): array
     {
         return SubOrderActions::all();

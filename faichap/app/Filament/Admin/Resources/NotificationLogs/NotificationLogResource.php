@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources\NotificationLogs;
 use App\Filament\Admin\Concerns\RequiresModule;
 use App\Filament\Admin\Resources\NotificationLogs\Pages\ListNotificationLogs;
 use App\Filament\Admin\Resources\NotificationLogs\Tables\NotificationLogsTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\NotificationLog;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -15,7 +16,7 @@ use UnitEnum;
 /** Journal des envois WhatsApp / SMS : statut de livraison et coût estimé, pour suivre le budget (section 4.6). */
 class NotificationLogResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'parametres_integrations';
 
@@ -26,6 +27,8 @@ class NotificationLogResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'Paramètres';
 
     protected static ?int $navigationSort = 4;
+
+    protected static ?string $navigationLabel = 'Notifications';
 
     protected static ?string $modelLabel = 'envoi';
 

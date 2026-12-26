@@ -2,6 +2,7 @@
 
 namespace App\Filament\Partenaire\Resources\Products;
 
+use App\Filament\Concerns\FrenchLabels;
 use App\Filament\Partenaire\Concerns\ScopedToPartner;
 use App\Filament\Partenaire\Resources\Products\Pages\EditProduct;
 use App\Filament\Partenaire\Resources\Products\Pages\ListProducts;
@@ -17,11 +18,13 @@ use Filament\Tables\Table;
 /** Catalogue et disponibilités du partenaire connecté. */
 class ProductResource extends Resource
 {
-    use ScopedToPartner;
+    use FrenchLabels, ScopedToPartner;
 
     protected static ?string $model = Product::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCube;
+
+    protected static ?string $navigationLabel = 'Catalogue';
 
     protected static ?string $modelLabel = 'produit';
 

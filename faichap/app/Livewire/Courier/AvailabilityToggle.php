@@ -27,9 +27,9 @@ class AvailabilityToggle extends Component
     public function render()
     {
         return <<<'BLADE'
-        <button wire:click="toggle" class="flex items-center gap-2 rounded-full bg-white/10 py-1 pr-3 pl-1 text-xs font-bold">
-            <span @class(['relative h-5 w-9 rounded-full transition', 'bg-vert' => $available, 'bg-white/30' => ! $available])>
-                <span @class(['absolute top-0.5 size-4 rounded-full bg-white transition-all', 'left-4.5' => $available, 'left-0.5' => ! $available])></span>
+        <button wire:click="toggle" role="switch" aria-checked="{{ $available ? 'true' : 'false' }}" @class(['flex min-h-11 cursor-pointer items-center gap-2 rounded-full pr-4 pl-2 text-sm font-bold transition', 'bg-white text-vert' => $available, 'bg-white/15' => ! $available])>
+            <span @class(['relative h-6 w-10 rounded-full transition', 'bg-vert' => $available, 'bg-white/30' => ! $available])>
+                <span @class(['absolute top-0.5 size-5 rounded-full bg-white transition-all', 'left-4.5' => $available, 'left-0.5' => ! $available])></span>
             </span>
             {{ $available ? 'En service' : 'Hors service' }}
         </button>

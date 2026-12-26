@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\DeliveryZones\Pages\EditDeliveryZone;
 use App\Filament\Admin\Resources\DeliveryZones\Pages\ListDeliveryZones;
 use App\Filament\Admin\Resources\DeliveryZones\Schemas\DeliveryZoneForm;
 use App\Filament\Admin\Resources\DeliveryZones\Tables\DeliveryZonesTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\DeliveryZone;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -18,7 +19,7 @@ use UnitEnum;
 
 class DeliveryZoneResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'parametres_integrations';
 

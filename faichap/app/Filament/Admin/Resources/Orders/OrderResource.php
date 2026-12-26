@@ -7,6 +7,7 @@ use App\Filament\Admin\Resources\Orders\Pages\ListOrders;
 use App\Filament\Admin\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Admin\Resources\Orders\Schemas\OrderInfolist;
 use App\Filament\Admin\Resources\Orders\Tables\OrdersTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\Order;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -17,7 +18,7 @@ use UnitEnum;
 
 class OrderResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'commandes';
 

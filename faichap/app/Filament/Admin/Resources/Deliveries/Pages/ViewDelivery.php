@@ -10,6 +10,11 @@ class ViewDelivery extends ViewRecord
 {
     protected static string $resource = DeliveryResource::class;
 
+    public function getTitle(): string
+    {
+        return 'Course '.$this->getRecord()->reference;
+    }
+
     protected function getHeaderActions(): array
     {
         return DeliveryActions::all();

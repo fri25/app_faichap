@@ -9,6 +9,7 @@ use App\Filament\Admin\Resources\Deliveries\Pages\ViewDelivery;
 use App\Filament\Admin\Resources\Deliveries\Schemas\DeliveryForm;
 use App\Filament\Admin\Resources\Deliveries\Schemas\DeliveryInfolist;
 use App\Filament\Admin\Resources\Deliveries\Tables\DeliveriesTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\Delivery;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -19,7 +20,7 @@ use UnitEnum;
 
 class DeliveryResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'courses_manuelles';
 

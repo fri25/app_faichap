@@ -23,14 +23,14 @@ class OrdersTable
             ->columns([
                 TextColumn::make('reference')->label('Commande')->searchable()->weight('bold')
                     ->description(fn (Order $o) => $o->created_at->format('d/m H:i')),
+                TextColumn::make('status')->label('Statut')->badge(),
                 TextColumn::make('customer_name')->label('Client')->searchable(['customer_name', 'customer_phone'])
                     ->description(fn (Order $o) => $o->zone_name),
                 TextColumn::make('restaurants')->label('Restaurants')
                     ->state(fn (Order $o) => $o->subOrders->map(fn ($s) => $s->partner->name)->all())
-                    ->badge()->color('gray'),
-                TextColumn::make('status')->label('Statut')->badge(),
+                    ->badge()->color('gray')->listWithLineBreaks(),
                 TextColumn::make('total')->label('Total')->suffix(' F')->numeric(thousandsSeparator: ' ')->sortable(),
-                TextColumn::make('payment_status')->label('Paiement')->badge()
+                TextColumn::make('payment_status')->label('Paiement')->badge()->wrap()
                     ->description(fn (Order $o) => $o->payment_method?->getLabel()),
                 TextColumn::make('delivery.courier.user.name')->label('Livreur')->placeholder('—'),
             ])
@@ -41,6 +41,6 @@ class OrdersTable
                     ->relationship('subOrders.partner', 'name'),
                 Filter::make('today')->label('Aujourd’hui')->query(fn (Builder $q) => $q->whereDate('created_at', today())),
             ])
-            ->recordActions([ViewAction::make()]);
+            ->recordActions([ViewAction::make()->iconButton()]);
     }
 }

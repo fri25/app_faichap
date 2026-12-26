@@ -6,6 +6,7 @@ use App\Enums\IncidentStatus;
 use App\Filament\Admin\Concerns\RequiresModule;
 use App\Filament\Admin\Resources\Incidents\Pages\ListIncidents;
 use App\Filament\Admin\Resources\Incidents\Tables\IncidentsTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\Incident;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -16,7 +17,7 @@ use UnitEnum;
 /** Incidents signalés par les livreurs, suivis jusqu'à leur résolution (section 4.8). */
 class IncidentResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'livreurs';
 

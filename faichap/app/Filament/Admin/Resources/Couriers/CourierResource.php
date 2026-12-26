@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\Couriers\Pages\EditCourier;
 use App\Filament\Admin\Resources\Couriers\Pages\ListCouriers;
 use App\Filament\Admin\Resources\Couriers\Schemas\CourierForm;
 use App\Filament\Admin\Resources\Couriers\Tables\CouriersTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\Courier;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -18,7 +19,7 @@ use UnitEnum;
 
 class CourierResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'livreurs';
 

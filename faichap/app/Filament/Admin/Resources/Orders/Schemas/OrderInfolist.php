@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Orders\Schemas;
 
+use App\Enums\SubOrderStatus;
 use App\Models\Order;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -13,8 +14,8 @@ class OrderInfolist
     {
         $fcfa = fn ($state) => number_format((int) $state, 0, ',', ' ').' FCFA';
 
-        return $schema->columns(3)->components([
-            Section::make('Commande')->columnSpan(2)->columns(3)->schema([
+        return $schema->columns(['lg' => 3])->components([
+            Section::make('Commande')->columnSpan(['lg' => 2])->columns(['default' => 2, 'md' => 3])->schema([
                 TextEntry::make('reference')->label('Référence')->weight('bold'),
                 TextEntry::make('status')->label('Statut')->badge(),
                 TextEntry::make('source')->label('Canal')->badge(),
@@ -24,7 +25,7 @@ class OrderInfolist
                 TextEntry::make('cancel_reason')->label('Motif d’annulation')->columnSpanFull()
                     ->visible(fn (Order $o) => filled($o->cancel_reason))->color('danger'),
             ]),
-            Section::make('Client')->columnSpan(1)->schema([
+            Section::make('Client')->columnSpan(['lg' => 1])->schema([
                 TextEntry::make('customer_name')->label('Nom'),
                 TextEntry::make('customer_phone')->label('Téléphone'),
                 TextEntry::make('zone_name')->label('Quartier'),
@@ -32,19 +33,21 @@ class OrderInfolist
                 TextEntry::make('address_details')->label('Indication')->placeholder('—'),
                 TextEntry::make('delivery_instructions')->label('Instructions')->placeholder('—'),
             ]),
-            Section::make('Montants (figés)')->columnSpanFull()->columns(4)->schema([
+            Section::make('Montants (figés)')->columnSpanFull()->columns(['default' => 2, 'md' => 4])->schema([
                 TextEntry::make('products_total')->label('Produits')->formatStateUsing($fcfa),
                 TextEntry::make('delivery_fee')->label('Frais de livraison calculés')->formatStateUsing($fcfa),
                 TextEntry::make('delivery_fee_adjustment')->label('Ajustement admin')->formatStateUsing($fcfa),
                 TextEntry::make('discount_products')->label('Remise produits')->formatStateUsing($fcfa),
                 TextEntry::make('total')->label('Total')->formatStateUsing($fcfa)->weight('bold')->size('lg'),
                 TextEntry::make('margin')->label('Marge FaiChap')
-                    ->state(fn (Order $o) => $o->items->sum(fn ($i) => $i->margin * $i->quantity) - $o->discount_products)
+                    // Restaurants ayant refusé exclus, remises (vente flash comprise) déduites.
+                    ->state(fn (Order $o) => $o->products_total - $o->discount_products
+                        - $o->subOrders->where('status', '!=', SubOrderStatus::Refusee)->sum('subtotal_partner'))
                     ->formatStateUsing($fcfa),
                 TextEntry::make('payment_method')->label('Moyen de paiement'),
                 TextEntry::make('payment_status')->label('Paiement')->badge(),
             ]),
-            Section::make('Course')->columnSpanFull()->columns(4)->schema([
+            Section::make('Course')->columnSpanFull()->columns(['default' => 2, 'md' => 4])->schema([
                 TextEntry::make('delivery.reference')->label('Course')->placeholder('—'),
                 TextEntry::make('delivery.status')->label('Statut')->badge(),
                 TextEntry::make('delivery.courier.user.name')->label('Livreur')->placeholder('Non affecté'),

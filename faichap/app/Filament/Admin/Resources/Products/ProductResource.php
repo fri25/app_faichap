@@ -9,6 +9,7 @@ use App\Filament\Admin\Resources\Products\Pages\ListProducts;
 use App\Filament\Admin\Resources\Products\RelationManagers\PriceHistoryRelationManager;
 use App\Filament\Admin\Resources\Products\Schemas\ProductForm;
 use App\Filament\Admin\Resources\Products\Tables\ProductsTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\Product;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -19,7 +20,7 @@ use UnitEnum;
 
 class ProductResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'partenaires_catalogues';
 

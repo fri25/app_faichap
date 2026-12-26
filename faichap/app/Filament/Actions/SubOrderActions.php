@@ -34,8 +34,9 @@ final class SubOrderActions
     {
         return Action::make('accept')
             ->label('Accepter')->icon('heroicon-o-check')->color('success')
-            ->visible(fn (SubOrder $record) => $record->status === SubOrderStatus::EnAttente)
+            ->visible(fn (SubOrder $record) => ! $record->isCancelled() && $record->status === SubOrderStatus::EnAttente)
             ->modalHeading(fn (SubOrder $record) => 'Accepter la commande '.$record->order->reference)
+            ->modalSubmitActionLabel('Accepter')
             ->schema([
                 TextInput::make('prep_minutes')->label('Temps de préparation')->suffix('min')
                     ->integer()->minValue(1)->maxValue(240)->required()
@@ -51,7 +52,7 @@ final class SubOrderActions
     {
         return Action::make('startPreparation')
             ->label('Lancer la préparation')->icon('heroicon-o-fire')->color('warning')
-            ->visible(fn (SubOrder $record) => $record->status === SubOrderStatus::Acceptee)
+            ->visible(fn (SubOrder $record) => ! $record->isCancelled() && $record->status === SubOrderStatus::Acceptee)
             ->action(fn (SubOrder $record) => RunsWorkflow::run(
                 fn () => app(OrderWorkflow::class)->startPreparation($record, auth()->user()),
                 'Préparation lancée',
@@ -62,8 +63,8 @@ final class SubOrderActions
     {
         return Action::make('markReady')
             ->label('Prête')->icon('heroicon-o-shopping-bag')->color('success')
-            ->visible(fn (SubOrder $record) => in_array($record->status, [SubOrderStatus::Acceptee, SubOrderStatus::EnPreparation], true))
-            ->requiresConfirmation()->modalHeading('Commande prête à être récupérée ?')
+            ->visible(fn (SubOrder $record) => ! $record->isCancelled() && in_array($record->status, [SubOrderStatus::Acceptee, SubOrderStatus::EnPreparation], true))
+            ->requiresConfirmation()->modalHeading('Commande prête à être récupérée ?')->modalSubmitActionLabel('Oui, elle est prête')
             ->action(fn (SubOrder $record) => RunsWorkflow::run(
                 fn () => app(OrderWorkflow::class)->markReady($record, auth()->user()),
                 'Commande prête : le livreur est attendu',
@@ -74,8 +75,9 @@ final class SubOrderActions
     {
         return Action::make('refuse')
             ->label('Refuser')->icon('heroicon-o-x-mark')->color('danger')
-            ->visible(fn (SubOrder $record) => in_array($record->status, [SubOrderStatus::EnAttente, SubOrderStatus::Acceptee, SubOrderStatus::EnPreparation], true))
+            ->visible(fn (SubOrder $record) => ! $record->isCancelled() && in_array($record->status, [SubOrderStatus::EnAttente, SubOrderStatus::Acceptee, SubOrderStatus::EnPreparation], true))
             ->modalHeading(fn (SubOrder $record) => 'Refuser la commande '.$record->order->reference)
+            ->modalSubmitActionLabel('Refuser')
             ->modalDescription('FaiChap est alerté. Vos produits sont retirés de la commande du client.')
             ->schema([
                 Select::make('reason')->label('Motif')->options(self::REFUSAL_REASONS)->required()->live(),

@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\PartnerSettlements\Pages\EditPartnerSettlement;
 use App\Filament\Admin\Resources\PartnerSettlements\Pages\ListPartnerSettlements;
 use App\Filament\Admin\Resources\PartnerSettlements\Schemas\PartnerSettlementForm;
 use App\Filament\Admin\Resources\PartnerSettlements\Tables\PartnerSettlementsTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\PartnerSettlement;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -18,7 +19,7 @@ use UnitEnum;
 
 class PartnerSettlementResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'finance';
 
@@ -29,6 +30,8 @@ class PartnerSettlementResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'Finance';
 
     protected static ?int $navigationSort = 1;
+
+    protected static ?string $navigationLabel = 'Règlements';
 
     protected static ?string $modelLabel = 'règlement partenaire';
 

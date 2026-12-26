@@ -9,6 +9,7 @@ use App\Filament\Admin\Resources\Partners\Pages\ListPartners;
 use App\Filament\Admin\Resources\Partners\RelationManagers\ProductsRelationManager;
 use App\Filament\Admin\Resources\Partners\Schemas\PartnerForm;
 use App\Filament\Admin\Resources\Partners\Tables\PartnersTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\Partner;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -19,7 +20,7 @@ use UnitEnum;
 
 class PartnerResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'partenaires_catalogues';
 

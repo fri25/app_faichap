@@ -14,7 +14,7 @@ use Livewire\WithPagination;
 
 /** Courses livrées et gains du livreur (section 4.8). */
 #[Layout('layouts.courier')]
-#[Title('Historique & gains')]
+#[Title('Mes gains')]
 class HistoryPage extends Component
 {
     use WithPagination;

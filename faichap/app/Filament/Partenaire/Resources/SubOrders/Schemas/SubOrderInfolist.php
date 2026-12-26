@@ -2,10 +2,9 @@
 
 namespace App\Filament\Partenaire\Resources\SubOrders\Schemas;
 
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 /** Le partenaire voit sa sous-commande, sans les coordonnées du client. */
@@ -13,26 +12,16 @@ class SubOrderInfolist
 {
     public static function configure(Schema $schema): Schema
     {
-        $fcfa = fn ($s) => number_format((int) $s, 0, ',', ' ').' F';
-
-        return $schema->components([
-            Section::make('Commande')->columns(4)->schema([
-                TextEntry::make('order.reference')->label('Référence')->weight('bold'),
+        return $schema->columns(['lg' => 3])->components([
+            Section::make('Produits')->columnSpan(['lg' => 2])->schema([View::make('filament.partenaire.detail')]),
+            Section::make('Suivi')->columnSpan(['lg' => 1])->columns(['default' => 2, 'lg' => 1])->schema([
                 TextEntry::make('status')->label('Statut')->badge(),
-                TextEntry::make('prep_minutes')->label('Préparation annoncée')->suffix(' min')->placeholder('—'),
-                TextEntry::make('created_at')->label('Reçue à')->dateTime('d/m H:i'),
-                TextEntry::make('refusal_reason')->label('Motif de refus')->visible(fn ($record) => filled($record->refusal_reason)),
-            ]),
-            Section::make('Produits')->schema([
-                RepeatableEntry::make('items')->hiddenLabel()->table([
-                    TableColumn::make('Produit'), TableColumn::make('Qté'), TableColumn::make('Prix partenaire'), TableColumn::make('Instruction du client'),
-                ])->schema([
-                    TextEntry::make('product_name'),
-                    TextEntry::make('quantity'),
-                    TextEntry::make('partner_price')->formatStateUsing($fcfa),
-                    TextEntry::make('note')->placeholder('—'),
-                ]),
-                TextEntry::make('subtotal_partner')->label('Montant dû par FaiChap')->formatStateUsing($fcfa)->weight('bold'),
+                TextEntry::make('order.cancelled_at')->label('Annulée par FaiChap')->dateTime('d/m à H:i')->color('danger')
+                    ->visible(fn ($record) => $record->isCancelled()),
+                TextEntry::make('created_at')->label('Reçue')->dateTime('d/m à H:i'),
+                TextEntry::make('prep_minutes')->label('Préparation annoncée')->suffix(' min')->visible(fn ($record) => filled($record->prep_minutes)),
+                TextEntry::make('ready_at')->label('Prête')->dateTime('d/m à H:i')->visible(fn ($record) => filled($record->ready_at)),
+                TextEntry::make('refusal_reason')->label('Motif de refus')->columnSpanFull()->visible(fn ($record) => filled($record->refusal_reason)),
             ]),
         ]);
     }

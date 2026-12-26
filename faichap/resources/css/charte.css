@@ -1,0 +1,67 @@
+/* Charte FaiChap : ce que partagent le site (app.css) et les espaces restaurant et admin (filament/theme.css). */
+@theme {
+    --color-bleu: #2121a3;
+    --color-bleu-fonce: #17177a;
+    --color-bleu-clair: #e9e9f8;
+    --color-rouge: #c3161c;
+    --color-rouge-clair: #fbe6e7;
+    --color-jaune: #fec200;
+    --color-jaune-clair: #fff5cc;
+    --color-vert: #1c8a4c;
+    --color-vert-clair: #e1f4e9;
+    --color-orange: #d9730d;
+    --color-encre: #14142b;
+    --color-gris: #5f6078;
+    --color-ligne: #e3e3ee;
+    --color-fond: #f6f6fb;
+    --shadow-carte: 0 1px 2px rgb(20 20 60 / .06), 0 8px 24px rgb(20 20 60 / .09);
+    --shadow-nav: 0 -6px 24px rgb(20 20 60 / .08);
+    --shadow-barre: 0 10px 30px rgb(15 15 85 / .4);
+}
+
+@layer components {
+    /* ---------- Titres ---------- */
+    .titre-geant { font-size: clamp(1.75rem, 9.2vw, 3.5rem); line-height: .95; font-weight: 800; font-style: italic; letter-spacing: -.045em; }
+    @media (width >= 48rem) { .titre-geant { font-size: clamp(2rem, 4.2vw, 3.5rem); } }
+    .titre-geant em { color: var(--color-jaune); }
+    .titre-carte { font-size: 1.25rem; line-height: 1.15; font-weight: 800; font-style: italic; letter-spacing: -.02em; }
+    .titre-section { font-size: clamp(1.5rem, 6.4vw, 2.25rem); line-height: 1.05; font-weight: 800; font-style: italic; letter-spacing: -.035em; text-wrap: balance; }
+
+    /* ---------- Ciel du moment (App\Support\Sky) ---------- */
+    .ciel-jour { --ciel: linear-gradient(#fec200, #ffe08a 75%); --texte: var(--color-bleu-fonce); --accent: #b3101a; --inverse: #fff; }
+    .ciel-crepuscule { --ciel: linear-gradient(#8f0f14, #c3161c 30%, #f2662b 62%, #ffb648); --texte: #fff; --accent: var(--color-jaune); --inverse: #8f0f14; }
+    .ciel-nuit { --ciel: linear-gradient(#0c0c4a, #2121a3 70%, #4545dc); --texte: #fff; --accent: var(--color-jaune); --inverse: var(--color-bleu-fonce); }
+
+    /* ---------- En-tête des pages simples : la planète arrive en roulant ---------- */
+    .entete { height: 17rem; color: var(--texte); background: var(--ciel); }
+    .entete-planete { position: absolute; bottom: 0; left: 76%; width: auto; max-width: none; height: 11.5rem; translate: -50% 0; transform-origin: 50% 460%; pointer-events: none; }
+    .entete-astre { position: absolute; top: 1.25rem; left: 86%; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: #fffdf2; }
+    .ciel-crepuscule .entete-astre { top: 4.5rem; background: #ffd23c; }
+    .ciel-nuit .entete-astre { background: #fff3c9; }
+    .entete .titre-geant em { color: var(--accent); }
+    @media (width >= 48rem) {
+        .entete { height: 21rem; }
+        .entete-planete { height: 16rem; }
+        .entete-astre { top: 1rem; left: 90%; width: 7rem; height: 7rem; }
+    }
+
+    /* Espace livreur : la première course reste visible sans défiler. */
+    .entete-basse { height: 14rem; }
+    .entete-basse .entete-planete { height: 9.5rem; }
+    @media (width >= 48rem) { .entete-basse { height: 18.5rem; } .entete-basse .entete-planete { height: 13rem; } .entete-basse .entete-astre { width: 5rem; height: 5rem; } }
+
+    /* ---------- Plein écran : connexion des espaces, pages d'erreur ---------- */
+    .decor-planete { position: absolute; z-index: -1; inset: 0; background: var(--ciel); }
+    .decor-planete .entete-planete { left: 50%; height: auto; width: max(48rem, 82vw); }
+    .decor-planete .entete-astre { top: 5%; left: 78%; width: 4.5rem; height: 4.5rem; }
+    @media (width >= 48rem) { .decor-planete .entete-astre { top: 9%; left: 74%; width: 7rem; height: 7rem; } }
+
+    /* Mini-auvent : rappelle la couleur du stand à côté d'un nom ou d'un filtre. */
+    .rayures { display: inline-block; flex: none; width: 1.25rem; height: .85rem; border-radius: .1rem .1rem .35rem .35rem; background: repeating-linear-gradient(90deg, var(--toile) 0 .25rem, #fff .25rem .5rem); box-shadow: 0 0 0 1px rgb(20 20 43 / .18); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .entete-planete { animation: rouler .9s cubic-bezier(.2, .8, .3, 1) both; }
+}
+
+@keyframes rouler { from { transform: rotate(9deg); } }

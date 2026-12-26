@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\FlashSales\Pages\EditFlashSale;
 use App\Filament\Admin\Resources\FlashSales\Pages\ListFlashSales;
 use App\Filament\Admin\Resources\FlashSales\Schemas\FlashSaleForm;
 use App\Filament\Admin\Resources\FlashSales\Tables\FlashSalesTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\FlashSale;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -19,7 +20,7 @@ use UnitEnum;
 /** Ventes flash : prix réduit, stock limité, période (section « Ventes Flash » de l'accueil). */
 class FlashSaleResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'promotions';
 

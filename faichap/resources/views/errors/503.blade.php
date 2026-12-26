@@ -1,0 +1,5 @@
+@extends('errors.page')
+@section('scene', 'equipe')
+@section('title', 'On revient vite')
+@section('message', 'FaiChap fait une courte pause technique. Réessayez dans quelques minutes.')
+@section('retry', '1')

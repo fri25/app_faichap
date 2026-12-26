@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\Users\Pages\EditUser;
 use App\Filament\Admin\Resources\Users\Pages\ListUsers;
 use App\Filament\Admin\Resources\Users\Schemas\UserForm;
 use App\Filament\Admin\Resources\Users\Tables\UsersTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\User;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -18,7 +19,7 @@ use UnitEnum;
 
 class UserResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'utilisateurs_permissions';
 
@@ -29,6 +30,8 @@ class UserResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'Paramètres';
 
     protected static ?int $navigationSort = 3;
+
+    protected static ?string $navigationLabel = 'Utilisateurs';
 
     protected static ?string $modelLabel = 'utilisateur';
 

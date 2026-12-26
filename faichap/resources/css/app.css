@@ -1,30 +1,13 @@
 @import 'tailwindcss';
+@import './charte.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';
 @source '../../app/Livewire/**/*.php';
 
-/* Charte FaiChap (maquette client) */
 @theme {
     --font-sans: 'Epilogue', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
-    --color-bleu: #2121a3;
-    --color-bleu-fonce: #17177a;
-    --color-bleu-clair: #e9e9f8;
-    --color-rouge: #c3161c;
-    --color-rouge-clair: #fbe6e7;
-    --color-jaune: #fec200;
-    --color-jaune-clair: #fff5cc;
-    --color-vert: #1c8a4c;
-    --color-vert-clair: #e1f4e9;
-    --color-orange: #d9730d;
-    --color-encre: #14142b;
-    --color-gris: #5f6078;
-    --color-ligne: #e3e3ee;
-    --color-fond: #f6f6fb;
-    --shadow-carte: 0 1px 2px rgb(20 20 60 / .06), 0 8px 24px rgb(20 20 60 / .09);
-    --shadow-nav: 0 -6px 24px rgb(20 20 60 / .08);
-    --shadow-barre: 0 10px 30px rgb(15 15 85 / .4);
 }
 
 /* Classes de composants : déclarées en @utility pour accepter les variantes (hover:, peer-checked:…). */
@@ -71,13 +54,6 @@
 @keyframes monter { from { transform: translateY(20px); opacity: 0; } }
 
 @layer components {
-    /* ---------- Titres ---------- */
-    .titre-geant { font-size: clamp(1.75rem, 9.2vw, 3.5rem); line-height: .95; font-weight: 800; font-style: italic; letter-spacing: -.045em; }
-    @media (width >= 48rem) { .titre-geant { font-size: clamp(2rem, 4.2vw, 3.5rem); } }
-    .titre-geant em { color: var(--color-jaune); }
-    .titre-carte { font-size: 1.25rem; line-height: 1.15; font-weight: 800; font-style: italic; letter-spacing: -.02em; }
-    .titre-section { font-size: clamp(1.5rem, 6.4vw, 2.25rem); line-height: 1.05; font-weight: 800; font-style: italic; letter-spacing: -.035em; text-wrap: balance; }
-
     /* ---------- Commandes des scènes 3D ---------- */
     .bouton-scene { display: grid; width: 2.75rem; height: 2.75rem; flex: none; place-items: center; border-radius: 50%; background: rgb(255 255 255 / .16); cursor: pointer; }
     .bouton-scene:hover { background: rgb(255 255 255 / .28); }
@@ -99,9 +75,7 @@
     @media (width >= 48rem) { .tournee-repere { top: 69%; } }
     .tournee-affiche { position: absolute; inset: 0; background: url('/images/tournee.webp') 50% 100% / cover no-repeat; transition: opacity .7s; }
     .en-pause .icone-pause, .tournee:not(.en-pause) .icone-lecture { display: none; }
-    .ciel-jour { --ciel: linear-gradient(#fec200, #ffe08a 75%); --texte: var(--color-bleu-fonce); --accent: #b3101a; --inverse: #fff; }
-    .ciel-crepuscule { --ciel: linear-gradient(#8f0f14, #c3161c 30%, #f2662b 62%, #ffb648); --texte: #fff; --accent: var(--color-jaune); --inverse: #8f0f14; }
-    .ciel-nuit { --ciel: linear-gradient(#0c0c4a, #2121a3 70%, #4545dc); --texte: #fff; --accent: var(--color-jaune); --inverse: var(--color-bleu-fonce); }
+
 
     /* Suivi de commande : scène plus basse, les détails restent à portée. */
     .tournee-suivi { height: clamp(31rem, 76svh, 42rem); }
@@ -120,19 +94,6 @@
     }
     /* L'assiette du plat choisi dépasse de la fiche. */
     .assiette-fiche { position: absolute; top: -4.5rem; left: 50%; display: grid; width: 9.5rem; height: 9.5rem; margin-left: -4.75rem; place-items: center; overflow: hidden; border: .5rem solid #fff; border-radius: 50%; background: var(--color-jaune-clair); box-shadow: 0 4px 0 #cfcfe2, var(--shadow-barre); }
-
-    /* ---------- En-tête des pages simples : la planète arrive en roulant ---------- */
-    .entete { height: 17rem; color: var(--texte); background: var(--ciel); }
-    .entete-planete { position: absolute; bottom: 0; left: 76%; width: auto; max-width: none; height: 11.5rem; translate: -50% 0; transform-origin: 50% 460%; pointer-events: none; }
-    .entete-astre { position: absolute; top: 1.25rem; left: 86%; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: #fffdf2; }
-    .ciel-crepuscule .entete-astre { top: 4.5rem; background: #ffd23c; }
-    .ciel-nuit .entete-astre { background: #fff3c9; }
-    .entete .titre-geant em { color: var(--accent); }
-    @media (width >= 48rem) {
-        .entete { height: 21rem; }
-        .entete-planete { height: 16rem; }
-        .entete-astre { top: 1rem; left: 90%; width: 7rem; height: 7rem; }
-    }
 
     /* ---------- Petite route des commandes ---------- */
     .trajet { position: relative; height: 1.25rem; margin: 2.75rem 0 .5rem; border-radius: 1rem; background: repeating-linear-gradient(90deg, #fff1c4 0 .6rem, transparent .6rem 1.2rem) 0 50% / 100% .15rem no-repeat, #34345f; }
@@ -163,6 +124,13 @@
     .etape-faite .etape-point { background: var(--color-vert); color: #fff; }
     .etape-actuelle .etape-point { background: var(--color-jaune); color: var(--color-encre); box-shadow: 0 0 0 4px rgb(254 194 0 / .35); }
 
+    /* Étapes détaillées (livreur) : la route s’arrête chez le client. */
+    .etapes-larges::before { display: none; }
+    .etapes-larges > li { align-items: flex-start; padding-bottom: 1.35rem; }
+    .etapes-larges > li:last-child { padding-bottom: 0; }
+    .etapes-larges > li:not(:last-child)::before { content: ""; position: absolute; top: 1.1rem; bottom: -1.1rem; left: .5rem; width: 1.25rem; background: repeating-linear-gradient(transparent 0 .5rem, #fff1c4 .5rem 1rem) 50% 0 / .15rem 100% no-repeat, #34345f; }
+    .etapes-larges .etape-point { position: relative; }
+
     /* ---------- Ticket de caisse ---------- */
     .ticket { position: relative; background: #fff; padding: 1.5rem 1.25rem 2rem; filter: drop-shadow(0 6px 14px rgb(20 20 60 / .12)); -webkit-mask: conic-gradient(from -45deg at 50% .5rem, #0000 90deg, #000 0) 0 0 / 1rem 51% repeat-x, conic-gradient(from 135deg at 50% calc(100% - .5rem), #0000 90deg, #000 0) 0 100% / 1rem 51% repeat-x; mask: conic-gradient(from -45deg at 50% .5rem, #0000 90deg, #000 0) 0 0 / 1rem 51% repeat-x, conic-gradient(from 135deg at 50% calc(100% - .5rem), #0000 90deg, #000 0) 0 100% / 1rem 51% repeat-x; }
     .ticket hr { margin-block: .85rem; border: 0; border-top: 2px dashed var(--color-ligne); }
@@ -192,8 +160,6 @@
         clip-path: polygon(.6rem 0, calc(100% - .6rem) 0, 100% 70%, 100% 100%, 0 100%, 0 70%);
         filter: drop-shadow(0 4px 4px rgb(20 20 43 / .3));
     }
-    /* Mini-auvent : rappelle la couleur du stand à côté d'un nom ou d'un filtre. */
-    .rayures { display: inline-block; flex: none; width: 1.25rem; height: .85rem; border-radius: .1rem .1rem .35rem .35rem; background: repeating-linear-gradient(90deg, var(--toile) 0 .25rem, #fff .25rem .5rem); box-shadow: 0 0 0 1px rgb(20 20 43 / .18); }
     .rideau { position: absolute; inset: 0; transform: translateY(-100%); background: repeating-linear-gradient(#b9bccb 0 .5rem, #9da1b5 .5rem .62rem, #d6d8e2 .62rem .75rem); border-bottom: .5rem solid #6d7188; }
     .devanture-fermee .rideau { transform: none; }
     .devanture-fermee .rideau::after { content: 'Fermé'; position: absolute; top: 56%; left: 50%; translate: -50% -50%; rotate: -5deg; border-radius: .4rem; background: #fff; padding: .3rem 1rem; color: var(--color-rouge); font-weight: 800; font-style: italic; box-shadow: 0 3px 8px rgb(20 20 43 / .35); }
@@ -217,10 +183,10 @@
 /* Animations liées au défilement : CSS pur, ignorées par les navigateurs qui ne les connaissent pas. */
 @media (prefers-reduced-motion: no-preference) {
     .vapeur { opacity: 1; }
+    .course-nouvelle { animation: appeler 1.6s ease-in-out infinite; }
     .vapeur i { animation: fumer 3.4s ease-in-out infinite; }
     .vapeur i:nth-child(2) { animation-delay: -1.2s; }
     .vapeur i:nth-child(3) { animation-delay: -2.3s; }
-    .entete-planete { animation: rouler .9s cubic-bezier(.2, .8, .3, 1) both; }
     @supports (animation-timeline: view()) {
         .tuile-3d { animation: eventail linear both; animation-timeline: view(inline); }
         .leve-3d { animation: lever linear both; animation-timeline: view(block); animation-range: entry 0% entry 85%; }
@@ -235,7 +201,7 @@
 }
 @keyframes lever { from { opacity: .3; translate: 0 70px; scale: .94; } }
 @keyframes fumer { 0% { transform: translateY(2.5rem) scaleY(.6); opacity: 0; } 45% { opacity: .8; } 100% { transform: translate(.6rem, -2.5rem) scaleY(1.25); opacity: 0; } }
-@keyframes rouler { from { transform: rotate(9deg); } }
+@keyframes appeler { 50% { box-shadow: 0 0 0 .4rem rgb(33 33 163 / .25), var(--shadow-carte); } }
 @keyframes ouvrir { from { transform: none; } to { transform: translateY(-100%); } }
 @keyframes rebond { 40% { transform: scale(1.5) rotate(-12deg); } }
 

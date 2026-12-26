@@ -5,9 +5,9 @@
  *   sans connexion, une page hors ligne s'affiche.
  * - Les notifications push (nouvelle commande, nouvelle course…) sont reçues et affichées ici.
  */
-const VERSION = 'faichap-v2';
+const VERSION = 'faichap-v3';
 const OFFLINE_URL = '/hors-ligne.html';
-const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/images/logo-blanc.png'];
+const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/images/logo-blanc.png', '/images/entetes/route-nuit.webp'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));

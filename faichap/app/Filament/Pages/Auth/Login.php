@@ -6,6 +6,7 @@ use App\Support\Phone;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
 
@@ -15,6 +16,15 @@ use SensitiveParameter;
  */
 class Login extends BaseLogin
 {
+    public function getHeading(): string|Htmlable|null
+    {
+        if (filled($this->userUndertakingMultiFactorAuthentication)) {
+            return parent::getHeading();
+        }
+
+        return filament()->getCurrentPanel()?->getId() === 'partenaire' ? 'Espace partenaire' : 'Administration';
+    }
+
     protected function getEmailFormComponent(): Component
     {
         return TextInput::make('phone')

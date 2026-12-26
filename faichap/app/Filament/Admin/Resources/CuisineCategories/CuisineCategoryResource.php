@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\CuisineCategories\Pages\EditCuisineCategory;
 use App\Filament\Admin\Resources\CuisineCategories\Pages\ListCuisineCategories;
 use App\Filament\Admin\Resources\CuisineCategories\Schemas\CuisineCategoryForm;
 use App\Filament\Admin\Resources\CuisineCategories\Tables\CuisineCategoriesTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\CuisineCategory;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -19,7 +20,7 @@ use UnitEnum;
 /** Catégories de l'accueil : « Que voulez-vous manger aujourd'hui ? ». */
 class CuisineCategoryResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'partenaires_catalogues';
 
@@ -30,6 +31,8 @@ class CuisineCategoryResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'Partenaires & catalogues';
 
     protected static ?int $navigationSort = 3;
+
+    protected static ?string $navigationLabel = 'Catégories';
 
     protected static ?string $modelLabel = 'catégorie';
 

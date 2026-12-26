@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\SubOrderStatus;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ShareCardController;
 use App\Livewire\Client;
@@ -66,7 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/partenaire-alertes', function () {
         $partnerId = auth()->user()->partner_id;
         abort_if($partnerId === null, 403);
-        $pending = SubOrder::where('partner_id', $partnerId)->where('status', SubOrderStatus::EnAttente);
+        $pending = SubOrder::where('partner_id', $partnerId)->awaitingAnswer();
 
         return response()->json(['pending' => (clone $pending)->count(), 'latest' => (int) (clone $pending)->max('id')]);
     })->middleware('throttle:120,1')->name('partner.alerts');

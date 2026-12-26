@@ -319,12 +319,21 @@ function moto(mat, logo) {
 
 const rondPlat = new CircleGeometry(.98, 40), dessousPlat = new CylinderGeometry(1.14, .92, .13, 36).rotateX(Math.PI / 2);
 
-/** Assiette recto verso avec la photo du plat (ou un pictogramme). */
+/** Remplace le pictogramme par la photo dès qu'elle est prête ; un réseau qui flanche a droit à deux autres essais. */
+function poserPhoto(face, image, monde, essais = 2) {
+    monde.images.load(image, (photo) => {
+        photo.colorSpace = SRGBColorSpace;
+        face.map.dispose();
+        face.map = photo;
+        monde.sale = true;
+    }, undefined, () => { if (essais) setTimeout(() => monde.ecoute.signal.aborted || poserPhoto(face, image, monde, essais - 1), 3000); });
+}
+
+/** Assiette recto verso avec la photo du plat (ou un pictogramme, le temps qu'elle arrive). */
 export function creerPlat({ image, icone }, monde) {
     const plat = new Group();
-    const texture = image ? monde.images.load(image, () => { monde.sale = true; }) : pastille(icone);
-    texture.colorSpace = SRGBColorSpace;
-    const face = new MeshBasicMaterial({ map: texture });
+    const face = new MeshBasicMaterial({ map: pastille(icone ?? '🍽️') });
+    if (image) poserPhoto(face, image, monde);
     const bord = new Mesh(dessousPlat, new MeshLambertMaterial({ color: 0xffffff }));
     bord.castShadow = true;
     for (const z of [1, -1]) {

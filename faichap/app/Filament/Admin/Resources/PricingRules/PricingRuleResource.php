@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\PricingRules\Pages\EditPricingRule;
 use App\Filament\Admin\Resources\PricingRules\Pages\ListPricingRules;
 use App\Filament\Admin\Resources\PricingRules\Schemas\PricingRuleForm;
 use App\Filament\Admin\Resources\PricingRules\Tables\PricingRulesTable;
+use App\Filament\Concerns\FrenchLabels;
 use App\Models\PricingRule;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -18,7 +19,7 @@ use UnitEnum;
 
 class PricingRuleResource extends Resource
 {
-    use RequiresModule;
+    use FrenchLabels, RequiresModule;
 
     protected static string $module = 'parametres_integrations';
 

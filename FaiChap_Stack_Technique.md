@@ -1,7 +1,7 @@
 # FaiChap Livraison — Stack technique
 
 > **Document de référence technique** — basé sur le cahier des charges fonctionnel du 29 novembre 2026
-> **Version :** 1.6 — 25 décembre 2026 (couleur des stands selon le type de partenaire)
+> **Version :** 1.7 — 26 décembre 2026 (habillage et tableaux de bord des espaces livreur, restaurant et admin)
 > **Statut :** proposition (le choix du prestataire de paiement reste à valider)
 
 ---
@@ -298,6 +298,15 @@ Le module financier distingue : sommes encaissées, recettes produits, montants 
 - Le suivi rejoue uniquement les étapes enregistrées (préparation, retrait, départ, livraison) : ce n'est pas une position GPS (prévue en phase 2) et aucune adresse n'y figure.
 - Les autres pages (plat, panier, commandes, compte, connexion, conditions) utilisent des images légères rendues depuis ces scènes (`public/images/entetes`).
 - Appareils modestes : qualité réduite automatiquement, image fixe si la 3D n'est pas disponible ou si l'économie de données est active, animations coupées si le téléphone le demande, bouton pause.
+
+### 4.11 Espaces livreur, restaurant et admin
+- **Même univers que le site** : ciel du moment et planète sur les pages de connexion et les bandeaux d'accueil, même barre bleue, mêmes titres et boutons. Charte commune dans `resources/css/charte.css`.
+- **Livreur** (Livewire) : chaque course est une route à suivre, avec une seule grande action par étape ; montant à encaisser mis en avant ; « Mes gains ».
+- **Restaurant et admin** (Filament) : thème `resources/css/filament/theme.css`, couleurs et logo dans `App\Filament\Charte`. Mode clair par défaut, mode sombre disponible.
+- **Tableau de bord restaurant** : commandes à traiter avec leurs boutons (une carte par commande, lisible sur téléphone ; cadre rouge au-delà du délai de réponse), chiffres du jour, montant dû par FaiChap et derniers règlements reçus. Une commande annulée par FaiChap quitte la liste.
+- **Tableau de bord admin** : commandes en direct, liste « À traiter » (partenaire sans réponse, incident, paiement à vérifier, course sans livreur ou non transmise, partenaire à valider), ventes par partenaire sur 30 jours, bloc « L'argent » par période. Chaque profil ne voit que les blocs de ses modules.
+- **Règles de calcul** : une vente est due au partenaire une fois la commande livrée (`PartnerBalance`) ; la marge exclut les restaurants qui ont refusé et déduit les remises, vente flash comprise.
+- **Pages d'erreur** (403, 404, 419, 429, 500, 503) et page hors connexion : une phrase claire et une seule action ; elles s'affichent sans base de données.
 
 ---
 

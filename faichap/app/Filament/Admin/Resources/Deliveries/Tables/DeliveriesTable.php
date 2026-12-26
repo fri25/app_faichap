@@ -23,10 +23,10 @@ class DeliveriesTable
             ->columns([
                 TextColumn::make('reference')->label('Course')->searchable()->weight('bold')
                     ->description(fn (Delivery $d) => $d->order?->reference ?? 'Course manuelle'),
-                TextColumn::make('service_type')->label('Service')->badge()->color('gray'),
-                TextColumn::make('source')->label('Canal')->badge(),
-                TextColumn::make('customer_name')->label('Client')->searchable(['customer_name', 'customer_phone']),
                 TextColumn::make('status')->label('Statut')->badge(),
+                TextColumn::make('service_type')->label('Service')->wrap()->color('gray')
+                    ->description(fn (Delivery $d) => $d->source->getLabel()),
+                TextColumn::make('customer_name')->label('Client')->searchable(['customer_name', 'customer_phone']),
                 TextColumn::make('courier.user.name')->label('Livreur')->placeholder('—')
                     ->description(fn (Delivery $d) => $d->courier_acceptance?->getLabel()),
                 TextColumn::make('created_at')->label('Créée')->since(),

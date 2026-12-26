@@ -1,0 +1,84 @@
+/* Espaces restaurant et admin : l'interface Filament aux couleurs de FaiChap (même charte que le site). */
+@import '../../../vendor/filament/filament/resources/css/theme.css';
+@import '../charte.css';
+
+@source '../../views/filament/**/*.blade.php';
+@source '../../views/components/panneau/*.blade.php';
+@source '../../../app/Filament/**/*.php';
+
+/* ---------- Barre du haut : la même pilule bleue que sur le site ---------- */
+.fi-body { --topbar-height: 5rem; }
+.fi-topbar-ctn { padding: .5rem .75rem 0; height: var(--topbar-height); }
+.fi-topbar { min-height: 4rem; border-radius: 999px; background: color-mix(in srgb, var(--color-bleu-fonce) 94%, transparent); box-shadow: var(--shadow-barre); --tw-ring-shadow: 0 0 #0000; }
+.fi-topbar .fi-icon-btn, .fi-topbar .fi-icon-btn > .fi-icon { color: #fff; }
+.fi-topbar .fi-icon-btn:hover { background: rgb(255 255 255 / .12); }
+.fi-topbar-start .fi-logo { margin-inline-start: .5rem; }
+.fi-topbar .fi-input-wrp { border-radius: 999px; background: #fff; }
+.fi-topbar .fi-input-wrp .fi-input { color: var(--color-encre); }
+.fi-topbar .fi-avatar { box-shadow: 0 0 0 2px var(--color-jaune); }
+.fi-logo { height: auto !important; }
+
+/* ---------- Menu ---------- */
+.fi-sidebar-header { background: var(--color-bleu-fonce) !important; }
+.fi-sidebar-nav { padding-block: 1.25rem; gap: 1.25rem; }
+.fi-sidebar-nav-groups { gap: 1.25rem; }
+.fi-sidebar-group-label { font-weight: 800; font-style: italic; letter-spacing: -.01em; color: var(--gray-500); }
+.fi-sidebar-item-btn { border-radius: 999px; padding: .6rem .9rem; }
+.fi-sidebar-item-label { font-weight: 700; }
+.fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover { background: var(--color-bleu-clair); }
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn, .fi-sidebar-item.fi-active > .fi-sidebar-item-btn:hover { background: var(--color-bleu); box-shadow: 0 6px 16px rgb(33 33 163 / .28); }
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label { color: #fff; }
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon { color: var(--color-jaune); }
+.fi-sidebar-item-btn .fi-badge { background: var(--color-jaune); color: var(--color-encre); font-weight: 800; }
+.dark .fi-sidebar-item.fi-sidebar-item-has-url:not(.fi-active) > .fi-sidebar-item-btn:hover { background: rgb(255 255 255 / .07); }
+
+/* ---------- Titres ---------- */
+.fi-header-heading { font-weight: 800; font-style: italic; letter-spacing: -.035em; }
+.fi-section-header-heading, .fi-ta-header-heading, .fi-modal-heading, .fi-empty-state-heading, .fi-ta-empty-state-heading { font-weight: 800; font-style: italic; letter-spacing: -.02em; }
+.fi-section-header-heading, .fi-ta-header-heading { font-size: 1.15rem; }
+.fi-page-header-main-ctn { padding-block: 1.5rem 3rem; gap: 1.5rem; }
+
+/* ---------- Boutons, cartes, champs ---------- */
+.fi-btn { border-radius: 999px; padding-inline: 1.1rem; font-weight: 700; }
+.fi-btn.fi-size-lg, .fi-btn.fi-size-xl { padding-inline: 1.35rem; }
+.fi-btn-group > .fi-btn { border-radius: 0; padding-inline: .75rem; }
+.fi-btn-group, .fi-btn-group > .fi-btn:first-of-type { border-start-start-radius: .9rem; border-end-start-radius: .9rem; }
+.fi-btn-group, .fi-btn-group > .fi-btn:last-of-type { border-start-end-radius: .9rem; border-end-end-radius: .9rem; }
+.fi-badge { border-radius: 999px; padding-inline: .6rem; font-weight: 700; }
+.fi-section:not(.fi-section-not-contained):not(.fi-aside), .fi-ta-ctn { border-radius: 1.5rem; --tw-ring-shadow: 0 0 #0000; box-shadow: var(--shadow-carte); }
+.fi-modal-window { border-radius: 1.75rem; }
+.fi-input-wrp, .fi-fo-file-upload .filepond--root { border-radius: .9rem; }
+.fi-tabs { border-radius: 999px; --tw-ring-shadow: 0 0 #0000; box-shadow: var(--shadow-carte); }
+.fi-tabs-item { border-radius: 999px; font-weight: 700; padding-inline: 1rem; }
+.fi-tabs-item.fi-active { background: var(--color-bleu); }
+.fi-tabs-item.fi-active .fi-tabs-item-label, .fi-tabs-item.fi-active .fi-icon { color: #fff; }
+.fi-link { font-weight: 700; }
+.fi-ta-header-cell { font-weight: 700; }
+.fi-notification { border-radius: 1.25rem; }
+
+/* ---------- Connexion : le ciel du moment et la planète ---------- */
+.fi-simple-layout { position: relative; isolation: isolate; overflow: hidden; }
+.connexion-logo { display: inline-flex; border-radius: 999px; background: var(--color-bleu-fonce); padding: .7rem 1.4rem; box-shadow: var(--shadow-barre); }
+.fi-simple-main { margin-block: 2rem 11rem; border-radius: 1.75rem; padding: 2rem 1.5rem; --tw-ring-shadow: 0 0 #0000; box-shadow: 0 20px 50px rgb(10 10 50 / .25); width: calc(100% - 2rem); }
+@media (width >= 40rem) { .fi-simple-main { padding: 2.25rem 2.5rem; } }
+@media (width >= 64rem) { .fi-simple-main { margin-bottom: min(16rem, 24vw); } }
+.fi-simple-main.fi-width-lg { max-width: 27rem; }
+.fi-simple-header-heading { font-weight: 800; font-style: italic; font-size: 1.85rem; letter-spacing: -.035em; }
+
+/* ---------- Tableau de bord ---------- */
+.panneau-entete { position: relative; overflow: hidden; height: 13rem; border-radius: 1.75rem; padding: 1.5rem 1.25rem; color: var(--texte); background: var(--ciel); }
+.panneau-entete .entete-planete { height: 9rem; left: 78%; }
+.panneau-entete .entete-astre { top: 1rem; left: 88%; width: 4rem; height: 4rem; }
+@media (width >= 48rem) {
+    .panneau-entete { height: 15rem; padding: 2rem 2.25rem; }
+    .panneau-entete .entete-planete { height: 12rem; left: 74%; }
+    .panneau-entete .entete-astre { left: 90%; width: 5.5rem; height: 5.5rem; }
+}
+
+/* ---------- Commandes du restaurant : une carte par commande ---------- */
+.fi-ta-content.fi-ta-content-grid { padding: 1rem; gap: 1rem; }
+.fi-ta-content.fi-ta-content-grid .fi-ta-record { border-radius: 1.35rem; }
+.commande-attend { box-shadow: 0 0 0 3px var(--color-jaune), var(--shadow-carte) !important; }
+.commande-tard { box-shadow: 0 0 0 3px var(--color-rouge), var(--shadow-carte) !important; }
+.fi-in-entry .fi-badge { height: auto; white-space: normal; }
+.fi-in-entry .fi-badge .fi-badge-label { overflow: visible; white-space: normal; }
