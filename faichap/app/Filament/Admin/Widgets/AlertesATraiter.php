@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Widgets;
 
 use App\Enums\DeliveryStatus;
 use App\Enums\IncidentStatus;
+use App\Enums\OrderStatus;
 use App\Enums\PartnerStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\SubOrderStatus;
@@ -20,6 +21,7 @@ use App\Models\Partner;
 use App\Models\Setting;
 use App\Models\SubOrder;
 use App\Models\SyncLog;
+use App\Support\Fcfa;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Collection;
 
@@ -38,7 +40,7 @@ class AlertesATraiter extends Widget
 
     public static function canView(): bool
     {
-        return self::allowed('commandes', 'courses_manuelles', 'livreurs', 'partenaires_catalogues');
+        return self::allowed('commandes', 'finance', 'courses_manuelles', 'livreurs', 'partenaires_catalogues');
     }
 
     protected function getViewData(): array
@@ -46,7 +48,7 @@ class AlertesATraiter extends Widget
         $alerts = collect()
             ->when(self::allowed('commandes'), fn (Collection $c) => $c->concat($this->silentPartners()))
             ->when(self::allowed('livreurs'), fn (Collection $c) => $c->concat($this->incidents()))
-            ->when(self::allowed('commandes'), fn (Collection $c) => $c->concat($this->payments()))
+            ->when(self::allowed('finance'), fn (Collection $c) => $c->concat($this->payments())->concat($this->refunds()))
             ->when(self::allowed('courses_manuelles'), fn (Collection $c) => $c->concat($this->deliveries()))
             ->when(self::allowed('partenaires_catalogues'), fn (Collection $c) => $c->concat($this->applications()));
 
@@ -85,6 +87,21 @@ class AlertesATraiter extends Widget
             ->map(fn (Order $order) => $this->alert(
                 'Paiement à vérifier',
                 $order->reference.', '.$order->customer_name,
+                OrderResource::getUrl('view', ['record' => $order]),
+            ));
+    }
+
+    /** Commandes annulées, ou restaurant retiré, après le paiement du client. */
+    private function refunds(): Collection
+    {
+        return Order::with('payments.refunds')->where('payment_status', PaymentStatus::Reussi)
+            ->where(fn ($q) => $q->where('status', OrderStatus::Annulee)
+                ->orWhereHas('subOrders', fn ($s) => $s->where('status', SubOrderStatus::Refusee)))
+            ->oldest()->get()
+            ->filter(fn (Order $order) => $order->refundDue() > 0)
+            ->map(fn (Order $order) => $this->alert(
+                'Remboursement à faire',
+                $order->reference.', '.Fcfa::format($order->refundDue()).' à '.$order->customer_name,
                 OrderResource::getUrl('view', ['record' => $order]),
             ));
     }

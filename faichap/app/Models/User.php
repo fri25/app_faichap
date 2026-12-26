@@ -58,6 +58,12 @@ class User extends Authenticatable implements FilamentUser
         };
     }
 
+    /** Équipe FaiChap et restaurants : un code reçu par SMS ne suffit jamais, il faut le mot de passe. */
+    public function requiresPassword(): bool
+    {
+        return $this->hasAnyRole([...Roles::STAFF, Roles::PARTENAIRE]);
+    }
+
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);

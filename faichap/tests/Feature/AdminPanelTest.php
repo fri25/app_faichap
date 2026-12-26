@@ -53,11 +53,13 @@ class AdminPanelTest extends TestCase
     }
 
     // Un seul utilisateur par test : AuthenticateSession déconnecte en cas de changement de compte.
-    public function test_accountant_sees_finance_but_not_orders(): void
+    public function test_accountant_reads_orders_and_manages_finance(): void
     {
         $comptable = $this->staff('0163000003');
         $this->actingAs($comptable)->get('/admin/partner-settlements')->assertOk();
-        $this->actingAs($comptable)->get('/admin/orders')->assertForbidden();
+        $this->actingAs($comptable)->get('/admin/orders')->assertOk(); // pour valider les paiements (SecurityTest)
+        $this->actingAs($comptable)->get('/admin/deliveries')->assertForbidden();
+        $this->actingAs($comptable)->get('/admin/products')->assertForbidden();
     }
 
     public function test_operations_manager_sees_orders_but_not_finance(): void

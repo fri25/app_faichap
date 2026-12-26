@@ -55,6 +55,16 @@ class Order extends Model
         $this->total = max(0, $this->products_total - $this->discount_products) + $this->delivery_charge + $this->service_fee;
     }
 
+    /** Trop-perçu à rendre au client : commande annulée, ou restaurant retiré après le paiement. */
+    public function refundDue(): int
+    {
+        $this->loadMissing('payments.refunds');
+        $kept = $this->payments->where('status', PaymentStatus::Reussi)
+            ->sum(fn (Payment $payment) => $payment->amount - $payment->refunds->sum('amount'));
+
+        return max(0, (int) $kept - ($this->status === OrderStatus::Annulee ? 0 : $this->total));
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

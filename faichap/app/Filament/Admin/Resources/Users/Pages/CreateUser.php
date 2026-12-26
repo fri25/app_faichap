@@ -8,4 +8,11 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateUser extends CreateRecord
 {
     protected static string $resource = UserResource::class;
+
+    protected function afterCreate(): void
+    {
+        activity('utilisateurs')->performedOn($this->record)->causedBy(auth()->user())
+            ->withProperties(['profil' => $this->record->roles()->pluck('name')->all()])
+            ->log('Compte créé');
+    }
 }

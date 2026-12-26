@@ -143,6 +143,8 @@ class CartPage extends Component
             'landmark' => ['nullable', 'string', 'max:255'],
             'addressDetails' => ['nullable', 'string', 'max:255'],
             'instructions' => ['nullable', 'string', 'max:500'],
+            'latitude' => ['nullable', 'numeric', 'between:5,13'],
+            'longitude' => ['nullable', 'numeric', 'between:0,4'],
             'paymentMethod' => ['required', 'in:'.implode(',', PaymentMethod::values())],
             'acceptTerms' => [TermsVersion::current() ? 'accepted' : 'nullable'],
         ], [

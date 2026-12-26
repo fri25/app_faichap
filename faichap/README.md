@@ -35,7 +35,7 @@ Mot de passe de tous les comptes : `password` (données fictives, uniquement hor
 
 L’espace client (`/`) permet aussi de commander **sans compte**.
 
-**Paiement (en attendant le choix du prestataire)** : Mobile Money vers un numéro marchand avec validation manuelle (bouton « Valider le paiement » sur la commande dans l’admin), ou espèces à la livraison. Numéros marchands : variables `FAICHAP_MERCHANT_MTN` et `FAICHAP_MERCHANT_MOOV`.
+**Paiement (en attendant le choix du prestataire)** : Mobile Money vers un numéro marchand avec validation manuelle (bouton « Valider le paiement » sur la commande dans l’admin, réservé à l’administrateur et au comptable), ou espèces à la livraison. Numéros marchands : variables `FAICHAP_MERCHANT_MTN` et `FAICHAP_MERCHANT_MOOV`.
 
 Le lien de suivi public d'une commande s'ouvre sur `/suivi/{jeton}` : le jeton figure sur la fiche de la commande dans l'admin.
 
@@ -52,6 +52,15 @@ Le lien de suivi public d'une commande s'ouvre sur `/suivi/{jeton}` : le jeton f
 Les envois partent par la file d’attente : lancer `php artisan queue:work`, indispensable au repli SMS (vérification 3 minutes après chaque WhatsApp).
 
 Les modèles WhatsApp à faire valider par Meta sont listés dans `docs/modeles-whatsapp.md`. Le journal des envois et leur coût se consultent dans l’admin, menu Paramètres → Journal des notifications.
+
+## Mise en ligne : à vérifier
+
+- `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…`, une `APP_KEY` propre au serveur (la conserver : elle chiffre des données), des mots de passe forts pour MySQL et Redis (`REDIS_PASSWORD`).
+- `WHATSAPP_DRIVER=cloud` et un agrégateur SMS branché : sans eux, l’envoi est noté en échec et les codes de connexion ne partent pas.
+- Nginx : racine sur `public/` uniquement, et PHP exécuté pour `index.php` seulement (jamais dans `/storage`). MySQL et Redis fermés à l’extérieur.
+- Derrière Cloudflare ou un répartiteur de charge : déclarer `trustProxies` dans `bootstrap/app.php`, sinon tous les visiteurs partagent les mêmes limites d’essais.
+- `composer install --no-dev`, `composer audit`, `npm ci && npm run build`, `php artisan migrate --force`, puis `php artisan queue:restart`.
+- Ne pas importer la base de démonstration : ses comptes ont tous le mot de passe `password`.
 
 ## Photos et logos
 

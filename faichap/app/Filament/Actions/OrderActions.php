@@ -9,12 +9,17 @@ use App\Models\Courier;
 use App\Models\Order;
 use App\Services\DeliveryWorkflow;
 use App\Services\OrderWorkflow;
+use App\Support\Roles;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 
-/** Actions de FaiChap sur une commande globale. */
+/**
+ * Actions de FaiChap sur une commande globale.
+ * L'argent (valider ou rejeter un paiement, rembourser) est réservé au module « finance » : administrateur et comptable.
+ * Celui qui traite les commandes ne peut donc pas valider lui-même un paiement.
+ */
 final class OrderActions
 {
     /** @return list<Action> */
@@ -26,7 +31,7 @@ final class OrderActions
     /** Validation manuelle d'un paiement Mobile Money (référence vérifiée sur le relevé). */
     public static function confirmPayment(): Action
     {
-        return Action::make('confirmPayment')
+        return Action::make('confirmPayment')->authorize(Roles::permission('finance'))
             ->label('Valider le paiement')->icon('heroicon-o-banknotes')->color('success')
             ->visible(fn (Order $record) => $record->payment_status === PaymentStatus::EnVerification)
             ->requiresConfirmation()
@@ -43,7 +48,7 @@ final class OrderActions
 
     public static function rejectPayment(): Action
     {
-        return Action::make('rejectPayment')
+        return Action::make('rejectPayment')->authorize(Roles::permission('finance'))
             ->label('Rejeter le paiement')->icon('heroicon-o-no-symbol')->color('danger')
             ->visible(fn (Order $record) => $record->payment_status === PaymentStatus::EnVerification)
             ->schema([Textarea::make('reason')->label('Motif')->required()->default('Transaction introuvable sur le relevé')])
@@ -56,7 +61,7 @@ final class OrderActions
     /** Raccourci : affecter le livreur de la course depuis la fiche commande. */
     public static function assignCourier(): Action
     {
-        return Action::make('assignCourier')
+        return Action::make('assignCourier')->authorize(Roles::permission('commandes'))
             ->label(fn (Order $record) => $record->delivery?->courier_id ? 'Réaffecter le livreur' : 'Affecter un livreur')
             ->icon('heroicon-o-truck')->color('primary')
             ->visible(fn (Order $record) => $record->delivery !== null
@@ -73,7 +78,7 @@ final class OrderActions
 
     public static function adjustFee(): Action
     {
-        return Action::make('adjustFee')
+        return Action::make('adjustFee')->authorize(Roles::permission('commandes'))
             ->label('Ajuster les frais')->icon('heroicon-o-adjustments-horizontal')->color('gray')
             ->visible(fn (Order $record) => ! in_array($record->status, [OrderStatus::Annulee, OrderStatus::Terminee, OrderStatus::EnLivraison], true))
             ->modalDescription(fn (Order $record) => sprintf('Frais calculés : %s FCFA. Indiquez l’ajustement (négatif pour une réduction).', number_format($record->delivery_fee, 0, ',', ' ')))
@@ -90,11 +95,11 @@ final class OrderActions
 
     public static function cancel(): Action
     {
-        return Action::make('cancel')
+        return Action::make('cancel')->authorize(Roles::permission('commandes'))
             ->label('Annuler la commande')->icon('heroicon-o-x-circle')->color('danger')
             ->visible(fn (Order $record) => ! in_array($record->status, [OrderStatus::Annulee, OrderStatus::Terminee], true)
                 && $record->delivery?->status !== DeliveryStatus::EnLivraison)
-            ->modalDescription('Restaurants et livreur seront informés. Si le client a payé, enregistrez ensuite le remboursement.')
+            ->modalDescription('Restaurants et livreur seront informés. Si le client a payé, la comptabilité est prévenue du remboursement à faire.')
             ->schema([Textarea::make('reason')->label('Motif d’annulation')->required()])
             ->action(fn (Order $record, array $data) => RunsWorkflow::run(
                 fn () => app(OrderWorkflow::class)->cancel($record, $data['reason'], auth()->user()),
@@ -105,17 +110,13 @@ final class OrderActions
     /** Remboursement réel, après annulation ou refus d'un restaurant (montant trop perçu). */
     public static function refund(): Action
     {
-        return Action::make('refund')
+        return Action::make('refund')->authorize(Roles::permission('finance'))
             ->label('Enregistrer un remboursement')->icon('heroicon-o-arrow-uturn-left')->color('warning')
             ->visible(fn (Order $record) => $record->payment_status === PaymentStatus::Reussi
                 && ($record->status === OrderStatus::Annulee || $record->subOrders->contains(fn ($s) => $s->status->value === 'refusee')))
             ->schema([
                 TextInput::make('amount')->label('Montant remboursé')->suffix('FCFA')->integer()->minValue(1)->required()
-                    ->default(function (Order $record) {
-                        $paid = (int) $record->payments()->where('status', PaymentStatus::Reussi)->sum('amount');
-
-                        return $record->status === OrderStatus::Annulee ? $paid : max(0, $paid - $record->total);
-                    }),
+                    ->default(fn (Order $record) => $record->refundDue()),
                 TextInput::make('reference')->label('Référence de la transaction de remboursement'),
                 Textarea::make('reason')->label('Motif')->required()->default(fn (Order $record) => $record->cancel_reason),
             ])

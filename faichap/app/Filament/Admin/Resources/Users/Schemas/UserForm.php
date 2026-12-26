@@ -10,6 +10,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rules\Password;
 use Spatie\Permission\Models\Role;
 
 class UserForm
@@ -25,15 +26,17 @@ class UserForm
                 TextInput::make('email')->label('Email')->email()->unique(ignoreRecord: true),
                 TextInput::make('password')->label('Mot de passe')->password()->revealable()
                     ->required(fn (string $operation) => $operation === 'create')
+                    ->rule(Password::default())
                     ->dehydrated(fn (?string $state) => filled($state))
-                    ->helperText('Laisser vide pour ne pas changer.'),
+                    ->helperText(fn (string $operation) => '8 caractères au moins, avec des lettres et des chiffres.'.($operation === 'edit' ? ' Laisser vide pour ne pas changer.' : '')),
                 Toggle::make('is_active')->label('Compte actif')->default(true)->inline(false),
             ]),
             Section::make('Profil d’accès')->columns(2)->schema([
                 Select::make('roles')->label('Profil')
                     ->relationship('roles', 'name')
                     ->getOptionLabelFromRecordUsing(fn ($record) => Roles::LABELS[$record->name] ?? $record->name)
-                    ->preload()->required()->live(),
+                    ->preload()->required()->live()
+                    ->dehydrated(false), // enregistré par la relation : ce n'est pas une colonne de la table users
                 Select::make('partner_id')->label('Partenaire rattaché')
                     ->relationship('partner', 'name')->searchable()->preload()
                     ->visible(fn (Get $get) => in_array(

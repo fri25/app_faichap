@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Resources\Orders\RelationManagers;
 
 use App\Filament\Actions\SubOrderActions;
 use App\Models\SubOrder;
+use App\Support\Roles;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -37,6 +38,7 @@ class SubOrdersRelationManager extends RelationManager
                 TextColumn::make('status')->label('Statut')->badge()
                     ->description(fn (SubOrder $s) => $s->refusal_reason ?? ($s->prep_minutes ? "Préparation : {$s->prep_minutes} min" : null)),
             ])
-            ->recordActions(SubOrderActions::all());
+            // Le comptable consulte ; seul le module « commandes » répond pour un restaurant.
+            ->recordActions(auth()->user()?->can(Roles::permission('commandes')) ? SubOrderActions::all() : []);
     }
 }

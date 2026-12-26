@@ -72,14 +72,14 @@ class LoginPage extends Component
                 return null;
             }
         } catch (WorkflowException $e) {
-            $this->addError('code', $e->getMessage());
             $this->step = 'phone';
+            $this->addError('phone', $e->getMessage());
 
             return null;
         }
 
         $this->verifiedPhone = Phone::normalize($this->phone);
-        $user = User::where('phone', $this->verifiedPhone)->first();
+        $user = User::withTrashed()->where('phone', $this->verifiedPhone)->first();
 
         if ($user === null) {
             $this->step = 'name';
@@ -102,9 +102,17 @@ class LoginPage extends Component
 
     private function loginAs(User $user)
     {
-        if (! $user->is_active) {
-            $this->addError('code', 'Ce compte est désactivé. Contactez FaiChap.');
+        $refusal = match (true) {
+            ! $user->is_active || $user->trashed() => 'Ce compte est désactivé. Contactez FaiChap.',
+            // Sinon un simple code SMS ouvrirait l'admin ou l'espace restaurant.
+            $user->requiresPassword() => 'Ce numéro est celui d’un compte professionnel : connectez-vous à votre espace avec votre mot de passe. Pour commander, aucun compte n’est nécessaire.',
+            default => null,
+        };
+
+        if ($refusal !== null) {
+            $this->reset('code', 'devCode', 'verifiedPhone');
             $this->step = 'phone';
+            $this->addError('phone', $refusal);
 
             return null;
         }

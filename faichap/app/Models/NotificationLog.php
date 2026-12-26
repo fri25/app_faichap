@@ -18,6 +18,7 @@ class NotificationLog extends Model
         return [
             'channel' => NotificationChannel::class,
             'status' => NotificationDeliveryStatus::class,
+            'fallback_text' => 'encrypted', // peut contenir un code de connexion
             'estimated_cost' => 'decimal:4',
             'sent_at' => 'datetime',
             'delivered_at' => 'datetime',

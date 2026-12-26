@@ -22,6 +22,12 @@ class OrderResource extends Resource
 
     protected static string $module = 'commandes';
 
+    /** Le comptable ouvre les commandes pour valider les paiements et rembourser (OrderActions), sans agir sur le reste. */
+    protected static function readerModules(): array
+    {
+        return ['finance'];
+    }
+
     protected static ?string $model = Order::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;

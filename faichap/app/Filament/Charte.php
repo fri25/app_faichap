@@ -2,6 +2,7 @@
 
 namespace App\Filament;
 
+use App\Filament\Pages\Auth\EditPassword;
 use Filament\Enums\ThemeMode;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Panel;
@@ -32,6 +33,7 @@ final class Charte
     {
         return $panel
             ->colors(self::COLORS)
+            ->profile(EditPassword::class, isSimple: false)
             ->viteTheme('resources/css/filament/theme.css')
             ->font('Epilogue', provider: LocalFontProvider::class) // police servie par le site, comme côté client
             ->defaultThemeMode(ThemeMode::Light)

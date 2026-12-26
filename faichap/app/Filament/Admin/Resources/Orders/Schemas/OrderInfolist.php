@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Resources\Orders\Schemas;
 
 use App\Enums\SubOrderStatus;
 use App\Models\Order;
+use App\Support\Roles;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -13,6 +14,9 @@ class OrderInfolist
     public static function configure(Schema $schema): Schema
     {
         $fcfa = fn ($state) => number_format((int) $state, 0, ',', ' ').' FCFA';
+
+        // L'adresse du client ne sert qu'à la livraison : le comptable ne la voit pas.
+        $delivers = fn () => auth()->user()?->can(Roles::permission('commandes')) ?? false;
 
         return $schema->columns(['lg' => 3])->components([
             Section::make('Commande')->columnSpan(['lg' => 2])->columns(['default' => 2, 'md' => 3])->schema([
@@ -29,9 +33,9 @@ class OrderInfolist
                 TextEntry::make('customer_name')->label('Nom'),
                 TextEntry::make('customer_phone')->label('Téléphone'),
                 TextEntry::make('zone_name')->label('Quartier'),
-                TextEntry::make('landmark')->label('Repère')->placeholder('—'),
-                TextEntry::make('address_details')->label('Indication')->placeholder('—'),
-                TextEntry::make('delivery_instructions')->label('Instructions')->placeholder('—'),
+                TextEntry::make('landmark')->label('Repère')->placeholder('—')->visible($delivers),
+                TextEntry::make('address_details')->label('Indication')->placeholder('—')->visible($delivers),
+                TextEntry::make('delivery_instructions')->label('Instructions')->placeholder('—')->visible($delivers),
             ]),
             Section::make('Montants (figés)')->columnSpanFull()->columns(['default' => 2, 'md' => 4])->schema([
                 TextEntry::make('products_total')->label('Produits')->formatStateUsing($fcfa),

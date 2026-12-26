@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureUserIsCourier;
 use App\Models\User;
 use App\Notifications\Channels\CloudApiWhatsAppClient;
@@ -15,7 +16,9 @@ use App\Services\Cart\Cart;
 use App\Support\Roles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
@@ -41,7 +44,14 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(fn (User $user) => $user->hasRole(Roles::SUPER_ADMIN) ? true : null);
 
         // Revérifier l'accès livreur à chaque requête Livewire (rafraîchissement, actions), pas seulement à l'ouverture.
-        Livewire::addPersistentMiddleware(EnsureUserIsCourier::class);
+        // Même chose pour un compte client désactivé.
+        Livewire::addPersistentMiddleware([EnsureUserIsCourier::class, EnsureAccountIsActive::class]);
+
+        Password::defaults(fn () => Password::min(8)->letters()->numbers());
+
+        if ($this->app->isProduction()) {
+            URL::forceHttps();
+        }
 
         // En développement : signaler les attributs inexistants et les requêtes N+1.
         Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());

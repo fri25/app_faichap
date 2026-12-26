@@ -22,8 +22,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Transitions d'une commande et de ses sous-commandes (une par restaurant).
- * Chaque méthode vérifie l'état de départ, agit dans une transaction,
- * puis recalcule le statut global avec OrderStatusResolver.
+ * Chaque méthode verrouille la commande, relit et vérifie son état de départ, agit dans la même transaction,
+ * puis recalcule le statut global avec OrderStatusResolver. Un double appui, ou deux personnes en même temps,
+ * ne peuvent donc pas rembourser deux fois ni rendre deux fois un stock.
  */
 class OrderWorkflow
 {
@@ -37,14 +38,11 @@ class OrderWorkflow
     /** Le restaurant accepte et annonce son temps de préparation. */
     public function accept(SubOrder $sub, int $prepMinutes, ?User $actor = null): SubOrder
     {
-        $this->guardOrderActive($sub->order);
-        $this->guardSubStatus($sub, [SubOrderStatus::EnAttente], 'accepter');
-
         if ($prepMinutes < 1 || $prepMinutes > 240) {
             throw new WorkflowException('Le temps de préparation doit être compris entre 1 et 240 minutes.');
         }
 
-        return $this->transition($sub, $actor, 'a accepté la commande', fn () => $sub->update([
+        return $this->transition($sub, [SubOrderStatus::EnAttente], 'accepter', $actor, 'a accepté la commande', fn () => $sub->update([
             'status' => SubOrderStatus::Acceptee,
             'prep_minutes' => $prepMinutes,
             'accepted_at' => now(),
@@ -57,14 +55,12 @@ class OrderWorkflow
      */
     public function refuse(SubOrder $sub, string $reason, ?User $actor = null): SubOrder
     {
-        $this->guardOrderActive($sub->order);
-        $this->guardSubStatus($sub, [SubOrderStatus::EnAttente, SubOrderStatus::Acceptee, SubOrderStatus::EnPreparation], 'refuser');
-
         if (trim($reason) === '') {
             throw new WorkflowException('Le motif du refus est obligatoire.');
         }
 
-        $this->transition($sub, $actor, 'a refusé la commande : '.$reason, function () use ($sub, $reason) {
+        $from = [SubOrderStatus::EnAttente, SubOrderStatus::Acceptee, SubOrderStatus::EnPreparation];
+        $this->transition($sub, $from, 'refuser', $actor, 'a refusé la commande : '.$reason, function () use ($sub, $reason) {
             $sub->update([
                 'status' => SubOrderStatus::Refusee,
                 'refusal_reason' => $reason,
@@ -85,25 +81,20 @@ class OrderWorkflow
             url: $this->adminOrderUrl($sub->order),
             color: 'danger',
         );
+        $this->alertRefundDue($sub->order);
 
         return $sub;
     }
 
     public function startPreparation(SubOrder $sub, ?User $actor = null): SubOrder
     {
-        $this->guardOrderActive($sub->order);
-        $this->guardSubStatus($sub, [SubOrderStatus::Acceptee], 'lancer la préparation de');
-
-        return $this->transition($sub, $actor, 'a lancé la préparation', fn () => $sub->update(['status' => SubOrderStatus::EnPreparation]));
+        return $this->transition($sub, [SubOrderStatus::Acceptee], 'lancer la préparation de', $actor, 'a lancé la préparation', fn () => $sub->update(['status' => SubOrderStatus::EnPreparation]));
     }
 
     /** Commande prête à être récupérée par le livreur. */
     public function markReady(SubOrder $sub, ?User $actor = null): SubOrder
     {
-        $this->guardOrderActive($sub->order);
-        $this->guardSubStatus($sub, [SubOrderStatus::Acceptee, SubOrderStatus::EnPreparation], 'marquer comme prête');
-
-        return $this->transition($sub, $actor, 'a terminé la préparation (prête)', fn () => $sub->update([
+        return $this->transition($sub, [SubOrderStatus::Acceptee, SubOrderStatus::EnPreparation], 'marquer comme prête', $actor, 'a terminé la préparation (prête)', fn () => $sub->update([
             'status' => SubOrderStatus::Prete,
             'ready_at' => now(),
         ]));
@@ -114,17 +105,17 @@ class OrderWorkflow
     /** Annulation par FaiChap (motif obligatoire). Le remboursement éventuel est enregistré à part. */
     public function cancel(Order $order, string $reason, ?User $actor = null): Order
     {
-        $this->guardOrderActive($order);
-
-        if ($order->delivery?->status === DeliveryStatus::EnLivraison) {
-            throw new WorkflowException('La commande est déjà en route : signalez plutôt un incident sur la course.');
-        }
-
         if (trim($reason) === '') {
             throw new WorkflowException('Le motif d’annulation est obligatoire.');
         }
 
-        DB::transaction(function () use ($order, $reason, $actor) {
+        $this->locked($order, function () use ($order, $reason, $actor) {
+            $this->guardOrderActive($order);
+
+            if ($order->delivery?->status === DeliveryStatus::EnLivraison) {
+                throw new WorkflowException('La commande est déjà en route : signalez plutôt un incident sur la course.');
+            }
+
             $order->update([
                 'cancel_reason' => $reason,
                 'cancelled_at' => now(),
@@ -144,6 +135,7 @@ class OrderWorkflow
         });
 
         $this->log($order, $actor, 'Annulation : '.$reason);
+        $this->alertRefundDue($order);
 
         return $order->refresh();
     }
@@ -154,17 +146,17 @@ class OrderWorkflow
      */
     public function adjustDeliveryFee(Order $order, int $adjustment, string $reason, ?User $actor = null): Order
     {
-        $this->guardOrderActive($order);
+        $this->locked($order, function () use ($order, $adjustment) {
+            $this->guardOrderActive($order);
 
-        if (in_array($order->delivery?->status, [DeliveryStatus::EnLivraison, DeliveryStatus::Livree], true)) {
-            throw new WorkflowException('Les frais ne peuvent plus être ajustés : la course est partie.');
-        }
+            if (in_array($order->delivery?->status, [DeliveryStatus::EnLivraison, DeliveryStatus::Livree], true)) {
+                throw new WorkflowException('Les frais ne peuvent plus être ajustés : la course est partie.');
+            }
 
-        if ($order->delivery_fee + $adjustment < 0) {
-            throw new WorkflowException('Les frais de livraison ne peuvent pas devenir négatifs.');
-        }
+            if ($order->delivery_fee + $adjustment < 0) {
+                throw new WorkflowException('Les frais de livraison ne peuvent pas devenir négatifs.');
+            }
 
-        DB::transaction(function () use ($order, $adjustment) {
             $order->delivery_fee_adjustment = $adjustment;
             $order->recomputeTotal();
             $order->save();
@@ -179,19 +171,19 @@ class OrderWorkflow
     /** Enregistre un remboursement réel (après annulation ou refus d'un restaurant). */
     public function recordRefund(Order $order, int $amount, string $reason, ?string $reference, ?User $actor = null): Refund
     {
-        $payment = $order->payments()->where('status', PaymentStatus::Reussi)->latest('confirmed_at')->first();
+        return $this->locked($order, function () use ($order, $amount, $reason, $reference, $actor) {
+            $payment = $order->payments()->where('status', PaymentStatus::Reussi)->latest('confirmed_at')->first();
 
-        if ($payment === null) {
-            throw new WorkflowException('Aucun paiement réussi à rembourser pour cette commande.');
-        }
+            if ($payment === null) {
+                throw new WorkflowException('Aucun paiement réussi à rembourser pour cette commande.');
+            }
 
-        $alreadyRefunded = (int) $payment->refunds()->sum('amount');
+            $alreadyRefunded = (int) $payment->refunds()->sum('amount');
 
-        if ($amount < 1 || $amount > $payment->amount - $alreadyRefunded) {
-            throw new WorkflowException(sprintf('Montant invalide : %d FCFA au maximum peuvent encore être remboursés.', $payment->amount - $alreadyRefunded));
-        }
+            if ($amount < 1 || $amount > $payment->amount - $alreadyRefunded) {
+                throw new WorkflowException(sprintf('Montant invalide : %d FCFA au maximum peuvent encore être remboursés.', $payment->amount - $alreadyRefunded));
+            }
 
-        return DB::transaction(function () use ($order, $payment, $amount, $reason, $reference, $actor, $alreadyRefunded) {
             $refund = $payment->refunds()->create([
                 'amount' => $amount,
                 'reason' => $reason,
@@ -218,12 +210,13 @@ class OrderWorkflow
      */
     public function confirmPayment(Order $order, ?User $actor = null): Order
     {
-        $payment = $this->pendingPayment($order);
-
-        DB::transaction(function () use ($order, $payment) {
+        $payment = $this->locked($order, function () use ($order) {
+            $payment = $this->pendingPayment($order);
             $payment->update(['status' => PaymentStatus::Reussi, 'confirmed_at' => now()]);
             $order->update(['payment_status' => PaymentStatus::Reussi]);
             $order->delivery?->update(['amount_to_collect' => 0]);
+
+            return $payment;
         });
 
         PaymentConfirmed::dispatch($order);
@@ -235,10 +228,8 @@ class OrderWorkflow
     /** Transaction introuvable sur le relevé : le paiement échoue, le client devra payer à nouveau ou à la livraison. */
     public function rejectPayment(Order $order, string $reason, ?User $actor = null): Order
     {
-        $payment = $this->pendingPayment($order);
-
-        DB::transaction(function () use ($order, $payment) {
-            $payment->update(['status' => PaymentStatus::Echoue]);
+        $this->locked($order, function () use ($order) {
+            $this->pendingPayment($order)->update(['status' => PaymentStatus::Echoue]);
             $order->update(['payment_status' => PaymentStatus::Echoue]);
             $this->syncAmountToCollect($order);
         });
@@ -282,6 +273,17 @@ class OrderWorkflow
 
     /* ===================== Outils internes ===================== */
 
+    /** Une seule opération à la fois par commande : les autres attendent, puis relisent son état à jour. */
+    private function locked(Order $order, callable $work): mixed
+    {
+        return DB::transaction(function () use ($order, $work) {
+            Order::whereKey($order->id)->lockForUpdate()->first();
+            $order->refresh();
+
+            return $work();
+        });
+    }
+
     /** Rend à la vente flash les quantités d'articles qui ne seront pas vendus. */
     private function releaseFlashStock(Collection $items): void
     {
@@ -290,9 +292,13 @@ class OrderWorkflow
         }
     }
 
-    private function transition(SubOrder $sub, ?User $actor, string $what, callable $change): SubOrder
+    /** @param  list<SubOrderStatus>  $from  états de départ acceptés */
+    private function transition(SubOrder $sub, array $from, string $verb, ?User $actor, string $what, callable $change): SubOrder
     {
-        DB::transaction(function () use ($sub, $change) {
+        $this->locked($sub->order, function () use ($sub, $from, $verb, $change) {
+            $sub->refresh();
+            $this->guardOrderActive($sub->order);
+            $this->guardSubStatus($sub, $from, $verb);
             $change();
             $this->resolver->refresh($sub->order);
         });
@@ -328,6 +334,21 @@ class OrderWorkflow
     private function log(Order $order, ?User $actor, string $description): void
     {
         activity('commandes')->performedOn($order)->causedBy($actor)->log($description);
+    }
+
+    /** Le remboursement est fait par la comptabilité, pas par celui qui annule ou refuse : il faut donc la prévenir. */
+    private function alertRefundDue(Order $order): void
+    {
+        $due = $order->fresh()->refundDue();
+
+        if ($due > 0) {
+            StaffAlert::send(
+                "Remboursement à faire : {$order->reference}",
+                sprintf('%s FCFA à rendre à %s.', number_format($due, 0, ',', ' '), $order->customer_name),
+                'finance',
+                $this->adminOrderUrl($order),
+            );
+        }
     }
 
     private function adminOrderUrl(Order $order): string

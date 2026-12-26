@@ -131,13 +131,19 @@ class DashboardsTest extends TestCase
     public function test_admin_dashboard_follows_the_permissions(): void
     {
         $this->asStaff('0163000003'); // comptable : l'argent, pas les opérations
-        $this->get('/admin')->assertOk()->assertSee('L’argent')->assertDontSee('À traiter')->assertDontSee('Commandes du jour');
+        SubOrder::where('status', SubOrderStatus::EnAttente)->firstOrFail()->forceFill(['created_at' => now()->subMinutes(30)])->save();
+        $order = Order::has('subOrders')->whereNull('cancelled_at')->firstOrFail();
+        $order->update(['payment_status' => PaymentStatus::EnVerification]);
+
+        $this->get('/admin')->assertOk()->assertSee('L’argent')->assertDontSee('Commandes du jour')
+            ->assertSee('Paiement à vérifier')->assertSee($order->reference)->assertDontSee('ne répond pas');
     }
 
     public function test_operations_manager_sees_alerts_but_not_the_money(): void
     {
         $this->asStaff('0163000001');
-        $this->get('/admin')->assertOk()->assertSee('À traiter')->assertSee('Commandes du jour')->assertDontSee('L’argent');
+        Order::whereNull('cancelled_at')->firstOrFail()->update(['payment_status' => PaymentStatus::EnVerification]);
+        $this->get('/admin')->assertOk()->assertDontSee('Paiement à vérifier')->assertSee('À traiter')->assertSee('Commandes du jour')->assertDontSee('L’argent');
     }
 
     public function test_admin_alerts_name_the_partner_who_does_not_answer(): void

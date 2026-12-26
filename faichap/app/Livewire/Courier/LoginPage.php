@@ -39,10 +39,13 @@ class LoginPage extends Component
 
     private function courierUser(): ?User
     {
-        return User::where('phone', Phone::normalize($this->phone))
+        $user = User::where('phone', Phone::normalize($this->phone))
             ->where('is_active', true)
             ->whereHas('courier', fn ($q) => $q->where('is_active', true))
             ->first();
+
+        // Un compte de l'équipe ou d'un restaurant ne s'ouvre qu'avec son mot de passe.
+        return $user?->requiresPassword() ? null : $user;
     }
 
     public function sendCode(OtpService $otp): void
@@ -50,11 +53,8 @@ class LoginPage extends Component
         $this->validate(['phone' => ['required', 'string', 'max:20']], [], ['phone' => 'téléphone']);
 
         try {
-            if ($this->courierUser()) {
-                $this->devCode = $otp->send($this->phone);
-            } elseif (! preg_match('/^01\d{8}$/', Phone::normalize($this->phone))) {
-                throw new WorkflowException('Numéro invalide : 10 chiffres commençant par 01.');
-            }
+            // Numéro inconnu : mêmes limites et mêmes messages, mais aucun code ne part.
+            $this->devCode = $otp->send($this->phone, deliver: $this->courierUser() !== null);
             $this->step = 'code';
         } catch (WorkflowException $e) {
             $this->addError('phone', $e->getMessage());
@@ -73,7 +73,7 @@ class LoginPage extends Component
         $user = $this->courierUser();
 
         try {
-            $valid = $user !== null && $otp->verify($this->phone, $this->code);
+            $valid = $otp->verify($this->phone, $this->code) && $user !== null;
         } catch (WorkflowException $e) {
             $this->addError('code', $e->getMessage());
 

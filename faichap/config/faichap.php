@@ -55,6 +55,9 @@ return [
         'length' => 6,
         'ttl_minutes' => 10,
         'max_attempts' => 5,
-        'max_sends_per_hour' => 5,
+        'max_sends_per_hour' => 5,          // par numéro
+        // Par adresse IP. Larges : les clients d'un même opérateur mobile partagent souvent une adresse.
+        'max_sends_per_hour_per_ip' => 40,
+        'max_failures_per_hour_per_ip' => 60,
     ],
 ];

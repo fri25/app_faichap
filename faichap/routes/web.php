@@ -7,6 +7,7 @@ use App\Livewire\Courier\HistoryPage;
 use App\Livewire\Courier\LoginPage;
 use App\Livewire\Courier\TourPage;
 use App\Models\SubOrder;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -33,7 +34,7 @@ Route::get('/suivi/{token}', Client\TrackingPage::class)
     ->name('suivi');
 
 Route::get('/connexion', Client\LoginPage::class)->middleware('throttle:30,1')->name('login');
-Route::get('/compte', Client\AccountPage::class)->middleware('auth')->name('account');
+Route::get('/compte', Client\AccountPage::class)->middleware(['auth', 'active'])->name('account');
 
 /*
 | Espace livreur (PWA mobile).
@@ -57,15 +58,15 @@ Route::post('/livreur/deconnexion', function () {
 /*
 | Notifications push et alertes (partenaires, livreurs).
 */
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/push/abonnement', [PushSubscriptionController::class, 'store'])->middleware('throttle:20,1')->name('push.subscribe');
     Route::delete('/push/abonnement', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
 
     // Compteur des commandes en attente, pour l'alerte sonore du tableau de bord partenaire.
     Route::get('/partenaire-alertes', function () {
-        $partnerId = auth()->user()->partner_id;
-        abort_if($partnerId === null, 403);
-        $pending = SubOrder::where('partner_id', $partnerId)->awaitingAnswer();
+        // Mêmes conditions que l'espace restaurant : un partenaire suspendu ne suit plus les commandes.
+        abort_unless(auth()->user()->canAccessPanel(Filament::getPanel('partenaire')), 403);
+        $pending = SubOrder::where('partner_id', auth()->user()->partner_id)->awaitingAnswer();
 
         return response()->json(['pending' => (clone $pending)->count(), 'latest' => (int) (clone $pending)->max('id')]);
     })->middleware('throttle:120,1')->name('partner.alerts');

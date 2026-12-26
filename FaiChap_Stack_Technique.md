@@ -1,7 +1,7 @@
 # FaiChap Livraison — Stack technique
 
 > **Document de référence technique** — basé sur le cahier des charges fonctionnel du 29 novembre 2026
-> **Version :** 1.7 — 26 décembre 2026 (habillage et tableaux de bord des espaces livreur, restaurant et admin)
+> **Version :** 1.8 — 26 décembre 2026 (sécurité : connexions, droits, codes chiffrés, opérations sous verrou)
 > **Statut :** proposition (le choix du prestataire de paiement reste à valider)
 
 ---
@@ -313,7 +313,15 @@ Le module financier distingue : sommes encaissées, recettes produits, montants 
 ## 5. Sécurité et conformité
 
 - HTTPS obligatoire partout.
-- Authentification par téléphone + code OTP, limitation du nombre de tentatives (rate limiting).
+- Authentification par téléphone + code OTP pour les **clients et les livreurs** : code haché, valable 10 minutes, 5 essais, envois limités par numéro et par adresse IP.
+- **Équipe FaiChap et restaurants : mot de passe obligatoire** (8 caractères, lettres et chiffres). Un code OTP n'ouvre jamais ces comptes. Essais limités par numéro et par adresse IP ; chacun change son mot de passe dans son espace.
+- L'espace livreur répond de la même façon pour un numéro connu ou inconnu : il ne révèle pas qui est livreur.
+- Un compte désactivé ou un partenaire suspendu perd l'accès aussitôt, même avec une session ouverte.
+- Les textes de repli SMS, qui peuvent contenir un code, sont **chiffrés en base** ; en production, aucun message n'est écrit dans les journaux.
+- **Séparation des rôles sur l'argent** : seuls l'administrateur et le comptable valident ou rejettent un paiement et enregistrent un remboursement. Le comptable consulte les commandes (sans l'adresse du client) mais n'agit pas dessus ; il est prévenu des paiements à vérifier et des remboursements à faire.
+- Opérations d'argent et de stock **sous verrou** : un double appui ne peut pas rembourser ni rendre un stock deux fois.
+- En-têtes de protection sur toutes les pages (affichage dans un autre site interdit, types de fichiers figés, HTTPS imposé en production).
+- Tests d'abus automatisés : `tests/Feature/SecurityTest.php`.
 - Permissions strictes par rôle (Spatie) et politiques Laravel (Policies) sur chaque ressource.
 - **Numéros personnels des partenaires masqués** côté client : FaiChap reste l'intermédiaire.
 - Webhooks de paiement vérifiés par signature, jamais de validation sur la simple redirection du client.
